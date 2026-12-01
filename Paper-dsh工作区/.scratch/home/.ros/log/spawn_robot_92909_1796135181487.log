@@ -1,0 +1,4 @@
+[INFO] [1796135181.495531244] [spawn_robot]: read URDF '/home/nepenthe/zmf/Paper/paper_ws/install/bring_up/share/bring_up/robot/so101_new_calib_camera.urdf' (26568 bytes)
+[INFO] [1796135181.500582615] [spawn_robot]: waiting for /spawn_entity (timeout 60.0 s) ...
+[INFO] [1796135182.036245155] [spawn_robot]: spawning entity 'so101' at (0.000, 0.000, 0.420) in frame 'world'
+[INFO] [1796135182.321756249] [spawn_robot]: successfully spawned entity 'so101' at (0.000, 0.000, 0.420): SpawnEntity: Successfully spawned entity [so101]

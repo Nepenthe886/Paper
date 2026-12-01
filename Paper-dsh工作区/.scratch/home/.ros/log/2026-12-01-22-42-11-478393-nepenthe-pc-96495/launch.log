@@ -1,0 +1,6 @@
+1796136131.4788272 [INFO] [launch]: All log files can be found below /home/nepenthe/zmf/Paper/Paper-dsh工作区/.scratch/home/.ros/log/2026-12-01-22-42-11-478393-nepenthe-pc-96495
+1796136131.4788997 [INFO] [launch]: Default logging verbosity is set to INFO
+1796136131.5203114 [INFO] [gzserver-1]: process started with pid [96500]
+1796136131.5204024 [INFO] [robot_state_publisher-2]: process started with pid [96502]
+1796136131.5204637 [INFO] [spawn_robot-3]: process started with pid [96504]
+1796136132.4147189 [INFO] [spawn_robot-3]: process has finished cleanly [pid 96504]

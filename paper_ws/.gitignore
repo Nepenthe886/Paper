@@ -1,0 +1,4 @@
+# ROS2 构建产物（勿提交）
+build/
+install/
+log/

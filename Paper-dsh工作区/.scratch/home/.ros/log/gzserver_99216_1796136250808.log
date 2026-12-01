@@ -1,0 +1,4 @@
+[INFO] [1796136250.955980494] [gazebo]: [so101_control] loaded: publishing /joint_states at 50 Hz (sim time), following /joint_commands with a rate-limited position servo
+[INFO] [1796136251.686750306] [gazebo]: [so101_control] bound to model 'so101' (6 joints), holding spawn pose
+[INFO] [1796136252.121437956] [wrist_camera_controller]: Publishing camera info to [/wrist_camera/camera_info]
+[INFO] [1796136254.164329246] [gazebo]: [so101_control] first /joint_commands received, following it

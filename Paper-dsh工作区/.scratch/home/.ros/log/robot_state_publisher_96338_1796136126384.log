@@ -1,0 +1,17 @@
+[INFO] [1796136126.729675555] [robot_state_publisher]: got segment base_link
+[INFO] [1796136126.729727516] [robot_state_publisher]: got segment base_link_motor
+[INFO] [1796136126.729734476] [robot_state_publisher]: got segment gripper_frame_link
+[INFO] [1796136126.729740176] [robot_state_publisher]: got segment gripper_link
+[INFO] [1796136126.729745476] [robot_state_publisher]: got segment gripper_link_motor
+[INFO] [1796136126.729749206] [robot_state_publisher]: got segment lower_arm_link
+[INFO] [1796136126.729752206] [robot_state_publisher]: got segment lower_arm_link_motor
+[INFO] [1796136126.729755596] [robot_state_publisher]: got segment moving_jaw_so101_v1_link
+[INFO] [1796136126.729758786] [robot_state_publisher]: got segment shoulder_link
+[INFO] [1796136126.729761886] [robot_state_publisher]: got segment shoulder_link_motor
+[INFO] [1796136126.729764826] [robot_state_publisher]: got segment upper_arm_link
+[INFO] [1796136126.729767796] [robot_state_publisher]: got segment upper_arm_link_motor
+[INFO] [1796136126.729770746] [robot_state_publisher]: got segment world
+[INFO] [1796136126.729774956] [robot_state_publisher]: got segment wrist_camera_link
+[INFO] [1796136126.729779866] [robot_state_publisher]: got segment wrist_camera_mount_link
+[INFO] [1796136126.729784346] [robot_state_publisher]: got segment wrist_link
+[INFO] [1796136126.729787356] [robot_state_publisher]: got segment wrist_link_motor

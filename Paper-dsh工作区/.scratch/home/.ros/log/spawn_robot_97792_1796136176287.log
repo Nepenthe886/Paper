@@ -1,0 +1,4 @@
+[INFO] [1796136176.294853735] [spawn_robot]: read URDF '/tmp/so101_wrist_camera_l4ux3mc9.urdf' (26580 bytes)
+[INFO] [1796136176.299919841] [spawn_robot]: waiting for /spawn_entity (timeout 60.0 s) ...
+[INFO] [1796136176.793108587] [spawn_robot]: spawning entity 'so101' at (0.000, 0.000, 0.420) in frame 'world'
+[INFO] [1796136177.084228333] [spawn_robot]: successfully spawned entity 'so101' at (0.000, 0.000, 0.420): SpawnEntity: Successfully spawned entity [so101]
