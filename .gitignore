@@ -16,3 +16,51 @@ bin-release/
 # Project files, i.e. `.project`, `.actionScriptProperties` and `.flexProperties`
 # should NOT be excluded as they contain compiler settings and other important
 # information for Eclipse / Flash Builder.
+
+# ============================================================
+# 大文件忽略规则（模型权重/大体积数据不上传，保证 GitHub 推送顺畅）
+# ============================================================
+
+# ---- 模型权重 / 参数文件 ----
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.onnx
+*.h5
+*.hdf5
+*.pkl
+*.npy
+*.npz
+*.gguf
+*.tflite
+*.params
+*.weights
+
+# ---- 训练/推理产生的大体积数据目录 ----
+paper_ws/src/v-jepa2/data/weights/
+paper_ws/src/v-jepa2/data/out/
+paper_ws/src/v-jepa2/data/golden/
+paper_ws/src/v-jepa2/data/samples/
+
+# ---- Python 虚拟环境 / 缓存 ----
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.whl
+.setup/
+uv-cache/
+.pytest_cache/
+.mypy_cache/
+
+# ---- 构建 / 运行产物 ----
+build/
+install/
+log/
+devel/
+*.o
+*.so
+*.a
+*.log
