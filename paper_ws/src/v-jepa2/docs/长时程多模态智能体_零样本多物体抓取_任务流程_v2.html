@@ -1,0 +1,726 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>任务流程文档</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+body { font-family: "Noto Sans CJK SC", "Noto Sans CJK JP", "Segoe UI", sans-serif;
+       font-size: 10.5pt; line-height: 1.6; color: #1c2330; }
+h1 { font-size: 20pt; color: #14345a; border-bottom: 2px solid #14345a; padding-bottom: 6px; }
+h2 { font-size: 15pt; color: #1e3a5f; margin-top: 22px; border-left: 5px solid #24507a; padding-left: 9px; }
+h3 { font-size: 12.5pt; color: #24507a; margin-top: 16px; }
+h4 { font-size: 11pt; color: #333; }
+p { margin: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9pt; page-break-inside: auto; }
+th, td { border: 1px solid #c9ced8; padding: 4px 6px; vertical-align: top; }
+th { background: #eef2f8; }
+tr { page-break-inside: avoid; }
+pre.code { background: #0f172a; color: #dbe4f0; padding: 9px 11px; border-radius: 6px;
+            font-size: 8.5pt; white-space: pre-wrap; word-break: break-word; }
+code { background: #eef1f5; padding: 1px 4px; border-radius: 3px; font-size: 9pt; }
+pre code { background: transparent; padding: 0; color: inherit; }
+blockquote { margin: 10px 0; padding: 8px 12px; border-left: 4px solid #98a8c0;
+              background: #f4f7fb; color: #33415a; }
+ul, ol { margin: 5px 0 5px 20px; padding-left: 0; }
+li { margin: 2px 0; }
+hr { border: 0; border-top: 1px solid #d5dae3; margin: 14px 0; }
+a { color: #1f5fa8; text-decoration: none; }
+</style></head><body>
+<h1>长时程多模态智能体 · 零样本多物体抓取：整体任务流程与接口规范</h1>
+<table><thead><tr><th>项</th><th>内容</th></tr></thead><tbody>
+<tr><td>文档版本</td><td>v2.0（整体任务流程 / 接口冻结版）</td></tr>
+<tr><td>日期</td><td>2026-12-03</td></tr>
+<tr><td>状态</td><td>待各工作区评审，评审通过后冻结接口</td></tr>
+<tr><td>适用范围</td><td>多物体零样本识别与抓取；语义慢环（Qwen-VL）+ 物理快环（V-JEPA2-AC + 标量代价头 + 几何安全 + CEM/MPC）</td></tr>
+<tr><td>读者</td><td>慢环/Qwen 组、世界模型与 post-train 组、代价头组、控制规划组、仿真与执行组、集成评测组</td></tr>
+<tr><td>关联材料</td><td>原《长时程多模态智能体_世界模型MPC方案.docx》；V-JEPA 2 论文（Assran et al., 2025）；<code>paper_ws/src/v-jepa2</code>（V-JEPA2-AC C++/LibTorch 复现与真实权重）</td></tr>
+</tbody></table>
+<blockquote>本文档回答三个问题：<strong>整体怎么跑、模块之间怎么对接、各工作区交付什么</strong>。<br/>所有接口以本文档第 3 节为准；接口变更必须走第 8.4 节的版本流程。</blockquote>
+<hr/>
+<h2>1. 目标、设计决策与非目标</h2>
+<h3>1.1 任务目标</h3>
+<ol>
+<li><strong>零样本多物体抓取</strong>：给定自然语言指令（如"抓红色杯子"），在包含多个未见物体的场景中完成目标识别、定位、抓取与验证；训练集未出现的物体类别/实例也要能抓。</li>
+<li><strong>无 Franka 硬件</strong>：不依赖 Franka 机械臂；先在仿真（MuJoCo / Robosuite / Isaac）验证闭环，再迁移到任意 6/7-DoF + 夹爪的真机；动作/状态走统一的<strong>末端笛卡尔增量接口</strong>。</li>
+<li><strong>语义慢环 + 物理快环</strong>：</li>
+</ol>
+<ul>
+<li>慢环 Qwen-VL 负责零样本识别/定位、目标选择、抓取点建议、约束、代价权重、进度/失败诊断，<strong>结构化输出</strong>；</li>
+<li>快环 V-JEPA2-AC 做 latent 未来预测，冻结 latent 上的<strong>标量头</strong>给出抓取成功概率/进度/属性概率，CEM/MPC 在"可行性过滤 + 标量代价"下规划；</li>
+<li>验证器独立判定执行结果，回写任务图/记忆，慢环据此有界更新代价与约束。</li>
+</ul>
+<h3>1.2 关键设计决策（评审时需要确认）</h3>
+<table><thead><tr><th>编号</th><th>决策</th><th>理由</th></tr></thead><tbody>
+<tr><td>D1</td><td>慢环 = Qwen-VL，低频/事件触发；快环 = V-JEPA2-AC + 标量头 + CEM，控制频率运行</td><td>大模型不进入高频控制；快环只消费标量</td></tr>
+<tr><td>D2</td><td><strong>目标表示 = 目标物体 crop token + 抓取点几何 + 学习成功头</strong>；不生成"目标关键帧"</td><td>零样本新物体没有现成目标图；生成图不可达/有幻觉</td></tr>
+<tr><td>D3</td><td>文本只用于<strong>选择目标/谓词/权重/约束</strong>，不直接和 latent 算距离</td><td>V-JEPA2 latent 未与文本对齐；维度/语义不可比</td></tr>
+<tr><td>D4</td><td>代价 = <strong>硬可行性过滤 + rank 归一化标量项</strong>（成功概率、进度、属性、碰撞、平滑）</td><td>规避不同量纲/尺度不可比；安全约束不可被权重抵消</td></tr>
+<tr><td>D5</td><td>标量头在<strong>冻结 V-JEPA2 latent</strong> 上训练；patch 级 cross-attention；真实/预测 latent 混合训练</td><td>数据效率高、毫秒级推理；避免训练/推理分布偏移</td></tr>
+<tr><td>D6</td><td>V-JEPA2-AC <strong>post-train</strong> 适配新机械臂：冻结编码器（可加 adapter）、canonical 7 维末端增量、动作条件性验收</td><td>官方权重仅对 Franka 分布可靠</td></tr>
+<tr><td>D7</td><td>慢环更新<strong>有界、事件触发、影子评估、可回滚</strong>；只改权重/阈值/约束/目标</td><td>防止代价跳变、安全退化、奖励黑客</td></tr>
+<tr><td>D8</td><td>仿真优先：大规模随机物体 + 脚本/遥操作数据；真机只做小规模校准与最终评测</td><td>无 Franka / 控制成本；零样本泛化需要大数据</td></tr>
+</tbody></table>
+<h3>1.3 非目标（本阶段不做）</h3>
+<ul>
+<li>不训练或微调 Qwen-VL 本身（只做提示/schema/后处理/伪标签）；不要求 Qwen 输出动作或像素关键帧。</li>
+<li>不做像素级未来帧生成/视频生成；V-JEPA2 只提供 latent 预测（论文 B.3 的解码器未开源，且本方案不需要）。</li>
+<li>不做端到端可微的"语言→动作"网络；不做安全认证级保证（只做工程安全层）。</li>
+<li>不在本阶段做多臂协作/移动底盘/多指灵巧手（接口预留 embodiment token 位）。</li>
+</ul>
+<hr/>
+<h2>2. 总体架构</h2>
+<h3>2.1 分层架构</h3>
+<pre class="code"><code class="lang-text">                    ┌────────────────────────────────────────────────────┐
+                    │                慢环（低频 / 事件触发）              │
+                    │  Qwen-VL：识别/grounding、目标选择、抓取点、       │
+                    │  约束、代价权重、阶段、进度、失败诊断（JSON schema）│
+                    └───────────────┬────────────────────────────────────┘
+                                    │ TargetSpec + CostSpec + TaskState
+                    ┌───────────────▼────────────────────────────────────┐
+                    │        任务图 / 记忆（结构化状态，外部持久化）      │
+                    │  阶段、子目标队列、完成状态、约束集、历史、候选物体 │
+                    └───────────────┬────────────────────────────────────┘
+                                    │ PlannerRequest
+        ┌───────────────────────────▼────────────────────────────────────┐
+        │                        快环（控制频率）                          │
+        │  ┌──────────────┐   ┌────────────────┐   ┌──────────────────┐  │
+        │  │ V-JEPA2-AC   │   │ 标量代价头      │   │ 几何/安全过滤     │  │
+        │  │ 世界模型      │──▶│ p_grasp/progress│──▶│ 碰撞/可达/限位   │  │
+        │  │ (latent 预测) │   │ /attributes     │   │ (硬约束)         │  │
+        │  └──────────────┘   └────────────────┘   └──────────────────┘  │
+        │                    CEM / MPC：候选动作 → rollout → J → top-k     │
+        └───────────────────────────┬────────────────────────────────────┘
+                                    │ Action (7D EE delta) + safety flags
+                    ┌───────────────▼────────────────────────────────────┐
+                    │  执行适配层（仿真 / 真机：operational-space 控制器） │
+                    └───────────────┬────────────────────────────────────┘
+                                    │ 观测 + 状态
+                    ┌───────────────▼────────────────────────────────────┐
+                    │ 验证器：Qwen-VL + 状态/几何/抬升检查 → VerifierResult │
+                    └───────────────┬────────────────────────────────────┘
+                                    │ 成功/失败/进度/失败原因
+                                    └──▶ 写回任务图/记忆；触发慢环更新</code></pre>
+<h3>2.2 时间尺度与延迟预算</h3>
+<table><thead><tr><th>环路</th><th>触发</th><th>目标延迟</th><th>备注</th></tr></thead><tbody>
+<tr><td>快环（世界模型 + 头 + CEM）</td><td>每个控制步</td><td>≤ 50 ms（GPU，批量化）</td><td>CPU 上 ViT-g 单步约 11 s，<strong>实时必须 GPU</strong>；可用 action repeat 降频</td></tr>
+<tr><td>执行</td><td>每个动作</td><td>与低层控制器同频</td><td>阻塞控制：等上一条动作完成再发下一条</td></tr>
+<tr><td>验证器</td><td>每次抓取尝试后</td><td>≤ 1 s</td><td>Qwen 调用可异步；状态/几何检查毫秒级</td></tr>
+<tr><td>慢环 Qwen</td><td>阶段切换/进度停滞/失败/约束冲突/固定间隔</td><td>0.5–3 s（异步）</td><td>不阻塞快环；结果写入任务状态后由下一控制步生效</td></tr>
+<tr><td>慢环更新（权重/约束/阈值）</td><td>事件 + 影子评估通过</td><td>秒级~分钟级</td><td>有界、可回滚、版本化</td></tr>
+</tbody></table>
+<hr/>
+<h2>3. 模块与接口契约（协作核心）</h2>
+<blockquote>约定：所有 JSON 字段使用 <code>snake_case</code>；长度单位 <strong>米</strong>；角度 <strong>弧度</strong>；时间戳为 Unix 秒（float）；<br/>坐标默认 <strong>机器人基座坐标系 <code>base</code></strong>；RGB 为 <code>uint8 [H,W,3]</code>，深度为 <code>float32 [H,W]</code>（米）。<br/>动作约定见附录 C。所有服务必须提供 <code>GET /health</code>、<code>GET /version</code>、<code>GET /schema</code>。</blockquote>
+<h3>3.1 通用数据模型</h3>
+<h4>3.1.1 Observation</h4>
+<pre class="code"><code class="lang-json">{
+  "timestamp": 1764580000.123,
+  "rgb": "shared://episodes/000001/obs/rgb/000123.png",
+  "depth": "shared://episodes/000001/obs/depth/000123.npy",
+  "camera": {
+    "intrinsics": [[fx,0,cx],[0,fy,cy],[0,0,1]],
+    "T_base_camera": [[...4x4...]]
+  },
+  "robot": {
+    "ee_pose": [x, y, z, roll, pitch, yaw],
+    "ee_velocity": [vx, vy, vz, wx, wy, wz],
+    "gripper": 0.42,
+    "joint_positions": [ ... ],
+    "joint_limits_ok": true
+  }
+}</code></pre>
+<p>说明：</p>
+<ul>
+<li><code>ee_pose</code> 7 维：位置 3 + 欧拉角（xyz，弧度）3 + 夹爪开合 1（0=闭合，1=张开），与 V-JEPA2-AC 官方数据口径一致；</li>
+<li>若相机无标定/无深度：<code>depth</code>、<code>camera</code> 可为空，但碰撞/抓取点 3D 化需在仿真或标定后补齐（见 3.5.3）。</li>
+</ul>
+<h4>3.1.2 Action（canonical）</h4>
+<pre class="code"><code class="lang-json">{"delta_xyz": [dx, dy, dz], "delta_euler": [dr, dp, dyaw], "delta_gripper": dg}</code></pre>
+<ul>
+<li>共 7 维；<code>delta_xyz</code> 单位米、<code>delta_euler</code> 弧度、<code>delta_gripper</code> 为开合增量；动作限幅由安全层给出；</li>
+<li><strong>所有机械臂适配器负责把本机动作映射到/从该 7 维 canonical 空间</strong>（见 D6 与附件 C）。</li>
+</ul>
+<h4>3.1.3 TargetSpec（慢环 → 规划）</h4>
+<pre class="code"><code class="lang-json">{
+  "target_id": "obj_003",
+  "description": "红色的杯子",
+  "bbox": [x, y, w, h],
+  "mask": "shared://episodes/000001/target/obj_003_mask.png",
+  "attributes": {"color": "red", "shape": "cup", "graspable": true},
+  "grasp_type": "top",
+  "grasp_point_2d": [u, v],
+  "grasp_point_3d": [x, y, z],
+  "approach_dir": [0, 0, -1],
+  "confidence": 0.86,
+  "source": "qwen-vl"
+}</code></pre>
+<ul>
+<li><code>grasp_point_3d</code> 可为 null（无深度/无标定），此时快环用 2D 点 + 相机模型或退回纯成功头；</li>
+<li><code>mask</code> 为二值 PNG（目标物体），用于属性头目标 token、碰撞避让和验证；</li>
+<li><strong>不提供"目标抓取图像"</strong>；如需 AC 的 <code>J_goal</code> 辅助项，走 3.1.4 的可选 <code>goal_image</code>（检索式，非生成）。</li>
+</ul>
+<h4>3.1.4 CostSpec（慢环可调参数）</h4>
+<pre class="code"><code class="lang-json">{
+  "phase": "approach",
+  "weights": {"approach": 0.30, "grasp": 0.55, "constraint": 0.15,
+              "smooth": 0.05, "uncertainty": 0.05},
+  "thresholds": {"p_grasp_min": 0.55, "max_energy_z": 2.5, "collision_margin_m": 0.02},
+  "hard_constraints": {
+    "reachability": true, "joint_limits": true, "velocity_limits": true,
+    "avoid_masks": ["obj_001", "obj_002"], "keep_gripper_open": true
+  },
+  "success_criteria": {"target_in_gripper": true, "min_lift_m": 0.05, "no_collision": true},
+  "goal_image": null,
+  "updated_by": "slow_loop",
+  "version": 7
+}</code></pre>
+<ul>
+<li>权重/阈值只能在慢环给定的<strong>上下界</strong>内更新（见 6.3）；</li>
+<li><code>goal_image</code> 仅在检索到真实参考帧时非空，作为可选 <code>J_goal</code>，<strong>不能由生成模型产生</strong>。</li>
+</ul>
+<h4>3.1.5 VerifierResult</h4>
+<pre class="code"><code class="lang-json">{
+  "attempt_id": "att_000021",
+  "target_id": "obj_003",
+  "success": true,
+  "subgoal": "grasp_cup",
+  "progress": 0.72,
+  "failure_code": null,
+  "confidence": 0.91,
+  "evidence": {"qwen_vl": true, "gripper_closed": true, "object_lifted_m": 0.07,
+               "wrong_object": false, "collision": false},
+  "timestamp": 1764580002.5
+}</code></pre>
+<p><code>failure_code</code> 枚举：<code>RECOGNITION_ERROR</code>、<code>TARGET_LOST</code>、<code>APPROACH_FAILED</code>、<code>GRASP_MISS</code>、<code>SLIP</code>、<code>COLLISION</code>、<code>WRONG_OBJECT</code>、<code>TIMEOUT</code>、<code>SAFETY_STOP</code>、<code>UNKNOWN</code>。</p>
+<h4>3.1.6 HeadOutputs（快环标量头）</h4>
+<pre class="code"><code class="lang-json">{
+  "p_grasp": 0.63,
+  "progress": 0.48,
+  "attributes": {"target_in_gripper": 0.12, "gripper_contact": 0.71,
+                 "object_lifted": 0.05, "collision_risk": 0.03},
+  "uncertainty": {"p_grasp_std": 0.08, "ensemble_disagreement": 0.05},
+  "model_version": "heads_v0.3+calib_v2"
+}</code></pre>
+<h4>3.1.7 EpisodeRecord（数据/训练格式）</h4>
+<pre class="code"><code class="lang-text">episode_000001/
+  meta.json                      # task, instruction, objects, camera, embodiment, split
+  obs/rgb/000000.png ...         # T 帧
+  obs/depth/000000.npy ...       # 可选
+  state/ee.npy                   # [T,7] float32
+  state/gripper.npy              # [T,1]
+  action.npy                     # [T-1,7] float32（canonical）
+  target/mask_&lt;obj_id&gt;/...       # 每帧目标物体 mask（可选）
+  labels/success.npy             # [T] 0/1（该 attempt 内）
+  labels/progress.npy            # [T] 0..1
+  labels/attributes.jsonl        # {frame, target_in_gripper, gripper_contact,...}
+  verifier.json                  # 最终 VerifierResult</code></pre>
+<h4>3.1.8 LatentCache（训练复用）</h4>
+<p><code>.npz</code>：<code>z_true [T,N,D] float16</code>、<code>z_pred [T,N,D] float16</code>、<code>meta</code>（encoder 版本、normalize=True、weights sha256、图像尺寸/裁剪参数、hash）。缓存必须带 <strong>encoder/权重 hash</strong>，不同版本不混用。</p>
+<h3>3.2 慢环 Qwen-VL 服务（Workstream A 交付）</h3>
+<p><strong>接口</strong>：<code>POST /slow_loop/evaluate</code></p>
+<p>请求：</p>
+<pre class="code"><code class="lang-json">{
+  "instruction": "把红色杯子抓起来放到左边盘子里",
+  "observation": { "...3.1.1..." },
+  "task_state": { "...3.3..." },
+  "object_candidates": [
+    {"id": "obj_001", "bbox": [..], "mask": "shared://...", "attrs": {...}, "confidence": 0.8}
+  ]
+}</code></pre>
+<p>响应（等价于 TargetSpec + CostSpec + 诊断）：</p>
+<pre class="code"><code class="lang-json">{
+  "phase": "approach",
+  "target": { "...3.1.3..." },
+  "cost": { "...3.1.4..." },
+  "task_update": {"completed": ["locate_objects"], "next_subgoal": "grasp_cup",
+                  "progress": 0.15, "failure_reason": null},
+  "need_replan": false,
+  "confidence": 0.88,
+  "diagnostics": {"grounding": "qwen", "mask_iou_estimate": 0.81}
+}</code></pre>
+<p>要求：</p>
+<ul>
+<li>输出必须通过 JSON Schema 校验（<code>schemas/slow_loop.schema.json</code>），失败则重试/降级；</li>
+<li>无目标物/低置信度时返回 <code>target: null</code> + <code>need_clarification</code>，不得编造；</li>
+<li>超时（默认 3 s）→ 返回上一版缓存结果 + <code>stale=true</code>，快环继续用旧目标但触发重新识别；</li>
+<li>慢环只写 <code>CostSpec</code>/<code>TargetSpec</code>，不直接写动作。</li>
+</ul>
+<h3>3.3 任务图与记忆（Workstream A/E 共管）</h3>
+<pre class="code"><code class="lang-json">{
+  "task_id": "task_0007",
+  "instruction": "把红色杯子抓起来",
+  "nodes": [
+    {"id": "locate_objects", "status": "done", "pre": [], "post": ["target_visible"]},
+    {"id": "grasp_cup", "status": "in_progress", "pre": ["target_visible"], "post": ["cup_in_gripper"]},
+    {"id": "move_cup", "status": "pending", "pre": ["cup_in_gripper"], "post": ["cup_at_goal"]}
+  ],
+  "target_queue": ["obj_003"],
+  "completed_targets": [],
+  "constraints": {"avoid": ["obj_001", "obj_002"], "workspace": [[..]]},
+  "history": [{"timestamp": ..., "event": "grasp_attempt", "attempt_id": "att_000021"}],
+  "updated_at": 1764580002.5
+}</code></pre>
+<p>规则（原方案已强调，这里落成契约）：</p>
+<ul>
+<li>只有验证器 <code>success=true</code> 才能把节点置为 <code>done</code>；Qwen 自述不算数；</li>
+<li>任务图/记忆持久化到 <code>shared://tasks/&lt;task_id&gt;/state.json</code>，版本号单调递增（CAS 写入，防并发覆盖）；</li>
+<li><code>target_queue</code> 支持多物体顺序抓取；每完成一个物体由验证器 + 慢环移出队列；</li>
+<li>记忆保存最近 N 次尝试的 <code>VerifierResult</code> 与关键帧引用，供 Qwen 诊断与检索式 goal 使用。</li>
+</ul>
+<h3>3.4 规划接口（任务图 → 快环）</h3>
+<p><strong>接口</strong>：<code>POST /planner/step</code></p>
+<p>请求：</p>
+<pre class="code"><code class="lang-json">{
+  "observation": { "...3.1.1..." },
+  "target": { "...3.1.3..." },
+  "cost": { "...3.1.4..." },
+  "context": {"attempt_id": "att_000021", "phase": "approach",
+              "history_frames": ["shared://.../000121.png", "shared://.../000122.png"]}
+}</code></pre>
+<p>响应：</p>
+<pre class="code"><code class="lang-json">{
+  "action": {"delta_xyz": [0.01, 0.0, -0.02], "delta_euler": [0,0,0], "delta_gripper": 0.0},
+  "diagnostics": {"p_grasp": 0.58, "progress": 0.44, "uncertainty": 0.06,
+                  "energy_terms": {"approach": 0.12, "grasp": 0.36, "collision": 0.0},
+                  "feasible_candidates": 176, "cem_iters": 5},
+  "safety": {"ok": true, "fallback": null}
+}</code></pre>
+<p>约束：</p>
+<ul>
+<li>请求超时 100 ms（GPU）；超时返回上一动作的"保持/回退"安全动作（<code>safety.fallback != null</code>）；</li>
+<li><code>action</code> 必须满足限幅（速度/加速度/工作空间），由安全层最终裁剪，不接受越权动作。</li>
+</ul>
+<h3>3.5 快环组件</h3>
+<h4>3.5.1 世界模型适配器（V-JEPA2-AC，Workstream B 交付）</h4>
+<p>接口（内部，Python 服务或 C++ 绑定）：</p>
+<pre class="code"><code class="lang-text">encode(frames: [B,T,H,W,3]) -&gt; z: [B,T,N,D]
+predict_next(z_context, actions:[B,T-1,7], states:[B,T-1,7]) -&gt; z_next:[B,T-1,N,D]</code></pre>
+<ul>
+<li>复用现有 <code>paper_ws/src/v-jepa2</code> 的 C++ <code>vjepa2_encode</code> / <code>vjepa2_ac</code> 与其权重格式；新臂 post-train 后导出同一格式；</li>
+<li>服务必须暴露 <code>/health</code>、<code>/version</code>、<code>/schema</code>，返回权重 hash、编码器版本、动作/状态约定；</li>
+<li><strong>CPU 基准参考</strong>：ViT-g AC 单步约 11 s/步（本机 CPU，见 <code>results/perf.md</code>）→ 快环必须 GPU + batch；无 GPU 时只做离线验证。</li>
+</ul>
+<h4>3.5.2 标量代价头（Workstream C 交付）</h4>
+<p>接口：</p>
+<pre class="code"><code class="lang-text">score(z_cur:[B,N,D], z_goal_or_target:[B,M,D], z_pred:[B,N,D],
+      states:[B,7], gripper:[B,1], qwen_cond:[B,K]) -&gt; HeadOutputs[B]</code></pre>
+<ul>
+<li>模型文件：<code>shared://models/heads/&lt;version&gt;/head.pt</code> + <code>calibration.json</code>（温度/isotonic + 阈值）；</li>
+<li>输入含<strong>目标物体 crop token</strong>（<code>z_goal_or_target</code>），不是类别 embedding；支持 patch cross-attention；</li>
+<li>推理延迟目标：≤ 5 ms/批（GPU）；</li>
+<li>训练/推理都必须做 <code>LayerNorm</code>，并记录 encoder hash。</li>
+</ul>
+<h4>3.5.3 几何/安全过滤（Workstream D 交付）</h4>
+<p>接口：</p>
+<pre class="code"><code class="lang-text">check(observation, target, action_sequences) -&gt; feasibility_mask[B], reasons[B]</code></pre>
+<p>实现要点：</p>
+<ul>
+<li>运动学可达（IK 检查）、关节/速度/加速度限位；</li>
+<li>碰撞：目标物体以外的 Qwen mask → 深度/点云 → 场景碰撞体；无深度时用保守工作空间约束；</li>
+<li>抓取点 3D 化：<code>grasp_point_2d + depth/intrinsics + T_base_camera → grasp_point_3d</code>；不可得时退化为 2D + 成功头；</li>
+<li>输出只做硬过滤/回退，不参与代价加权（D4）；</li>
+<li>真实机器人必须有独立急停/力矩保护，软件安全层不能替代硬件安全。</li>
+</ul>
+<h4>3.5.4 CEM / MPC（Workstream C 交付）</h4>
+<p>参数（可在 <code>configs/planner.yaml</code> 调整，慢环只能改给定范围）：</p>
+<pre class="code"><code class="lang-yaml">horizon: 1            # 先 1，稳定后 2-3
+samples: 128-400      # 视 GPU 预算
+topk: 8-20
+iters: 4-8
+action_l2_ball: 0.075 # 与论文一致；新臂按动作归一化调整
+action_repeat: 1-2</code></pre>
+<p>代价（见附录 B）：</p>
+<pre class="code"><code class="lang-text">J = 1[feasible] * (
+      w_approach * rank(d_ee_to_grasp)
+    + w_grasp    * (-log p_grasp)
+    + w_progress * (1 - progress)
+    + w_attr     * (1 - p_attr_required)
+    + w_constraint * collision_penalty(soft)   # 硬碰撞走 feasibility
+    + w_smooth   * smoothness
+    + w_uncertainty * uncertainty
+)</code></pre>
+<ul>
+<li>所有项先做 <strong>rank/z-score 归一化</strong>，再乘慢环权重；权重有上下界；</li>
+<li>CEM 的初始分布建议用记忆检索的 warm start（成功轨迹的动作均值/方差）；</li>
+<li>每个控制步只执行第一步，重新编码/重新规划（MPC 闭环）。</li>
+</ul>
+<h3>3.6 执行适配层（Workstream E 交付）</h3>
+<p>接口：</p>
+<pre class="code"><code class="lang-text">step(action_canonical) -&gt; observation;  reset(task);  emergency_stop()</code></pre>
+<ul>
+<li>仿真：MuJoCo / Robosuite / Isaac（优先 Robosuite，含 Franka/UR5 等模型，可渲染 RGB + 状态）；</li>
+<li>真机：operational-space 控制器把 canonical 7 维末端增量转换为关节指令；阻塞控制；</li>
+<li>适配器负责：动作限幅、状态回读（ee_pose/gripper）、时间同步、异常上报；不负责规划。</li>
+</ul>
+<h3>3.7 验证器（Workstream A/E 交付）</h3>
+<p>接口：<code>POST /verifier/check</code></p>
+<p>输入：执行前后 Observation、目标 TargetSpec、<code>attempt_id</code>；输出 VerifierResult（3.1.5）。</p>
+<p>多源证据（至少两路一致）：</p>
+<ol>
+<li>Qwen-VL 图像问答（"目标物体是否在夹爪中/是否被抬起/是否为空抓"）；</li>
+<li>状态/几何（夹爪闭合、末端抬升高度、目标 mask 位移/遮挡变化）；</li>
+<li>（可选）深度/触觉/称重。</li>
+</ol>
+<p>规则：</p>
+<ul>
+<li>验证器是任务图推进的<strong>唯一依据</strong>；Qwen 慢环自述不算；</li>
+<li>误抓检测：目标 mask 未动而其他物体移动 → <code>WRONG_OBJECT</code>；</li>
+<li>失败时输出枚举 <code>failure_code</code> 用于慢环归因与更新。</li>
+</ul>
+<h3>3.8 跨工作区传输与契约测试</h3>
+<p>推荐：<strong>Python 服务 + JSON over HTTP/gRPC</strong>；真机侧可加 ROS2 话题（可选，不强制）。</p>
+<table><thead><tr><th>组件</th><th>端点/话题</th><th>方向</th><th>超时</th><th>失败策略</th></tr></thead><tbody>
+<tr><td>Qwen 慢环</td><td><code>POST /slow_loop/evaluate</code></td><td>任务图 → Qwen</td><td>3 s</td><td>返回 stale 缓存 + 触发重识别</td></tr>
+<tr><td>任务图</td><td><code>GET/PUT /task/{id}/state</code></td><td>全组件 ↔ 存储</td><td>200 ms</td><td>CAS 重试</td></tr>
+<tr><td>规划</td><td><code>POST /planner/step</code></td><td>任务图 → 快环</td><td>100 ms</td><td>安全回退动作</td></tr>
+<tr><td>世界模型</td><td><code>POST /world_model/predict</code></td><td>规划 → WM</td><td>50 ms</td><td>降级用缓存/回退</td></tr>
+<tr><td>头</td><td><code>POST /heads/score</code></td><td>规划 → 头</td><td>20 ms</td><td>降级只用几何/失败安全</td></tr>
+<tr><td>验证器</td><td><code>POST /verifier/check</code></td><td>任务图 → 验证</td><td>1 s</td><td>标记 UNKNOWN，请求慢环</td></tr>
+</tbody></table>
+<p><strong>契约测试</strong>（集成工作区负责）：<code>tests/contract/</code> 下提供：</p>
+<ul>
+<li>各 schema 的 JSON 样例（合法/非法）；</li>
+<li>mock 服务（Qwen mock、WM mock、heads mock）供解耦开发；</li>
+<li>一键测试 <code>pytest tests/contract -q</code>，任何工作区改接口后必须过；</li>
+<li>版本协商：请求头 <code>X-API-Version: 2.0</code>，不兼容变更升 major。</li>
+</ul>
+<hr/>
+<h2>4. 模型与训练规格</h2>
+<h3>4.1 V-JEPA2-AC post-train（Workstream B）</h3>
+<h4>4.1.1 数据与输入</h4>
+<ul>
+<li>输入：连续帧（建议 T=8–16，与官方 AC 训练一致）、canonical 7 维动作、7 维末端状态、夹爪状态；</li>
+<li>新臂数据 + DROID 子集 replay（防遗忘）；每台机器人/相机/夹爪一个 <code>embodiment_id</code>；</li>
+<li>相机固定/可标定；训练与部署同视角；目标图像仅用于评测/可选 goal 检索，不参与 post-train 输入。</li>
+</ul>
+<h4>4.1.2 训练 recipe</h4>
+<ul>
+<li>冻结 V-JEPA2 编码器（基线）；若视觉域差异大，加 LoRA/adapter（对比实验）；</li>
+<li>损失：teacher-forcing L1（Eq.2 形式，T=15）+ 两步 rollout L1（官方实现），表征做 <code>LayerNorm</code>（<code>normalize_reps=True</code>）；</li>
+<li>可选：action-contrastive/counterfactual 辅助损失（同观测不同动作 → 预测不同）；</li>
+<li>动作/状态<strong>逐机器人归一化</strong>（均值/方差写入 checkpoint meta；部署必须同参数）；</li>
+<li>训练完成后导出 C++ manifest（<code>tools/export_weights.py</code> 路径），C++ 与 PyTorch 做逐元素 parity（目标 max|Δ|=0 或 rel-L2&lt;1e-4），记录 <code>results/parity_report.md</code>。</li>
+</ul>
+<h4>4.1.3 验收门（必须过才能进集成）</h4>
+<table><thead><tr><th>检查</th><th>指标</th><th>门槛</th></tr></thead><tbody>
+<tr><td>动作条件性</td><td>同观测不同动作，预测 latent 的差异 / 动作排序相关性</td><td>明显高于"忽略动作"基线（具体阈值由 B/C 组定，建议 top-1 排序 &gt;70%）</td></tr>
+<tr><td>短期预测</td><td>1-step / 2-step latent L1、cos</td><td>优于 copy-current 与上下文均值基线</td></tr>
+<tr><td>数值一致性</td><td>C++ vs PyTorch</td><td>h 逐元素一致；pred rel-L2 ≤ 1e-4</td></tr>
+<tr><td>规划可行性</td><td>仿真短时程抓取成功率</td><td>优于随机动作/纯几何基线（M2 门槛）</td></tr>
+</tbody></table>
+<h3>4.2 标量代价头（Workstream C）</h3>
+<h4>4.2.1 架构</h4>
+<ul>
+<li>输入：<code>LN(z_t)</code> patch tokens、目标物体 crop tokens <code>u</code>、<code>LN(ẑ_{t+H})</code>、末端状态/夹爪、Qwen 条件 <code>c</code>；</li>
+<li>主干：2–4 层 cross-attention（Q=当前/预测 patch，K/V=目标物体 token），池化后接 MLP；</li>
+<li>头：<code>p_grasp</code>（sigmoid）、<code>progress</code>（sigmoid+Huber）、属性多标签（sigmoid）、可选异方差/集成；</li>
+<li>Qwen 条件通过 FiLM/AdaLN 注入，不做文本-latent 距离。</li>
+</ul>
+<h4>4.2.2 训练</h4>
+<ul>
+<li>标签：仿真成功/失败、抬升高度、进度（1−t/T）、抓取点/接触、属性；真机验证器/Qwen 伪标签；</li>
+<li>损失：focal BCE + Huber + 单调正则 + 实例对比（可选）+ 属性 BCE + 校准；</li>
+<li>混合训练：50% 真实 <code>LN(z_{t+H})</code> + 50% 模型预测 <code>LN(ẑ_{t+H})</code>（用当前 AC 模型 rollout 生成）；</li>
+<li>数据划分：按<strong>物体类别/场景/相机</strong>留出；训练类别 ≠ 测试类别（零样本）；</li>
+<li>校准：held-out 上 temperature scaling/isotonic，产出 <code>calibration.json</code>；ECE 报告；</li>
+<li>数据量建议：pooled MLP 1k–10k 帧；cross-attention 10k–100k 帧（仿真可批量生成）。</li>
+</ul>
+<h4>4.2.3 验收门</h4>
+<table><thead><tr><th>检查</th><th>指标</th><th>建议门槛</th></tr></thead><tbody>
+<tr><td>成功预测</td><td>AUC / AP</td><td>留出物体 AUC ≥0.85（M2 目标，最终以数据为准）</td></tr>
+<tr><td>校准</td><td>ECE / Brier</td><td>ECE ≤0.10</td></tr>
+<tr><td>进度</td><td>MAE / Spearman</td><td>MAE ≤0.15，ρ≥0.6</td></tr>
+<tr><td>规划增益</td><td>用头 vs 不用头成功率</td><td>显著提升（统计检验）</td></tr>
+<tr><td>跨本体</td><td>新相机/新臂退化</td><td>记录并给出校准方案</td></tr>
+</tbody></table>
+<h3>4.3 Qwen-VL 慢环使用规范（Workstream A）</h3>
+<ul>
+<li>模型：Qwen2.5-VL / Qwen3-VL（按部署算力选择 3B/7B）；服务独立部署，异步调用；</li>
+<li>能力：</li>
+</ul>
+<ol>
+<li>开放词汇检测/grounding（输出 bbox/mask/属性/置信度）；</li>
+<li>目标选择（指令 → 目标物体；多物体歧义时请求澄清）；</li>
+<li>抓取点/抓取方式建议（2D 点 + top/side）；</li>
+<li>约束（避让物体、夹爪状态、顺序）与代价权重（结构化）；</li>
+<li>验证（抓取后问答）与失败归因；</li>
+</ol>
+<ul>
+<li>伪标签：对无标注真机数据，用 Qwen 生成 mask/属性/阶段标签，经置信度过滤 + 一致性（多视角/多帧）后用于头训练；</li>
+<li><strong>禁止</strong>：Qwen 直接输出动作、直接和 latent 计算数值距离、生成目标关键帧（可检索真实帧）。</li>
+</ul>
+<h3>4.4 模型/数据登记</h3>
+<ul>
+<li>所有模型、头、校准文件、数据集、latent cache 必须有 <code>manifest.json</code>：版本、sha256、训练日期、数据划分、指标、依赖的 encoder hash；</li>
+<li>存放：<code>shared://models/...</code> 与 <code>shared://datasets/...</code>；本仓库 <code>configs/registry.yaml</code> 记录指针；</li>
+<li>任何评测结果必须引用 manifest 版本，禁止"最新文件"隐式引用。</li>
+</ul>
+<hr/>
+<h2>5. 数据与标注管线</h2>
+<h3>5.1 仿真数据（优先，Workstream E）</h3>
+<ul>
+<li>环境：MuJoCo / Robosuite / Isaac Sim（建议 Robosuite，动作/状态/RGB 可直接导出）；</li>
+<li>物体：YCB、ShapeNet、随机几何体；每场景 2–8 个物体，随机位姿/堆叠/遮挡；</li>
+<li>采集策略：脚本抓取 + 少量遥操作；覆盖成功、失败、重试、误抓、碰撞；</li>
+<li>随机化：相机位姿/焦距、光照、背景纹理、桌面材质、物体颜色/尺度；</li>
+<li>标注：成功/失败、抬升高度、抓取点、接触、碰撞、进度、目标 mask；</li>
+<li>规模目标：≥2k 物体实例、≥50k episodes（可分阶段）；发布 dataset manifest。</li>
+</ul>
+<h3>5.2 真机数据（Workstream E + A）</h3>
+<ul>
+<li>小规模（每臂 50–200 episodes）：用于头校准 + AC post-train 校准 + 真机评测；</li>
+<li>采集协议：固定相机/标定、阻塞控制、每 episode 记录 VerifierResult；</li>
+<li>无标注数据用 Qwen 伪标签 + 验证器标签；人工只审核高价值失败样本。</li>
+</ul>
+<h3>5.3 数据/评测划分</h3>
+<table><thead><tr><th>split</th><th>用途</th><th>约束</th></tr></thead><tbody>
+<tr><td>train</td><td>AC post-train / 头训练</td><td>物体类别、场景、相机与 test 不重叠</td></tr>
+<tr><td>val</td><td>校准/早停</td><td>同上</td></tr>
+<tr><td>test_seen</td><td>同分布评测</td><td>见过的物体类别</td></tr>
+<tr><td>test_unseen_obj</td><td><strong>零样本物体</strong></td><td>未出现的类别/实例</td></tr>
+<tr><td>test_unseen_scene</td><td>新场景/新相机</td><td>验证泛化</td></tr>
+<tr><td>test_multi</td><td>多物体顺序抓取</td><td>目标任务组合</td></tr>
+</tbody></table>
+<p>划分清单必须写入 dataset manifest（可复现）。</p>
+<hr/>
+<h2>6. 在线运行流程</h2>
+<h3>6.1 状态机</h3>
+<pre class="code"><code class="lang-text">IDLE
+  └─(指令到达)→ RECOGNIZE（Qwen 检测/识别全部候选物体）
+       └→ SELECT_TARGET（Qwen/任务图选择目标 + 抓取点 + 约束）
+            └→ APPROACH（快环：接近抓取点）
+                 └→ ALIGN（快环：对准/姿态调整）
+                      └→ CLOSE（闭合夹爪）
+                           └→ LIFT（抬升）
+                                └→ VERIFY（验证器）
+                                     ├─ success → NEXT_TARGET / DONE
+                                     └─ fail → RECOVER（Qwen 诊断 + 慢环更新）</code></pre>
+<p>每个状态都允许触发慢环（事件/超时/停滞/约束冲突）；慢环返回后从当前状态继续，不重置整个任务。</p>
+<h3>6.2 快环伪代码</h3>
+<pre class="code"><code class="lang-python">while phase != DONE:
+    obs = execution.get_observation()
+    spec = task_state.current_target_and_cost()
+
+    # 1) 采样/约束投影
+    candidates = cem_propose(spec, memory)           # warm start + 限制 L1 球
+    # 2) 世界模型 rollout（批量）
+    z_pred = world_model.predict(obs, candidates)    # [B, T, N, D]
+    # 3) 硬可行性过滤
+    feasible, reasons = safety.check(obs, spec, candidates, z_pred)
+    # 4) 标量头打分
+    heads = cost_heads.score(obs, spec, z_pred)
+    # 5) rank 归一化 + 代价
+    J = build_cost(feasible, heads, obs, candidates, spec)
+    # 6) CEM 更新（4–8 轮）
+    candidates = cem_update(candidates, J)
+    # 7) 执行第一步（安全层最终裁剪）
+    action = safety.clip(candidates.best[0])
+    obs_next = execution.step(action)
+    # 8) 验证/状态推进（事件触发）
+    if attempt_finished:
+        verifier_result = verifier.check(obs, obs_next, spec)
+        task_state.update(verifier_result)</code></pre>
+<h3>6.3 慢环更新规则（有界）</h3>
+<table><thead><tr><th>更新对象</th><th>触发</th><th>允许范围</th><th>安全措施</th></tr></thead><tbody>
+<tr><td>目标/抓取点</td><td>识别失败、目标丢失、误抓</td><td>仅从 Qwen 候选/记忆检索中选</td><td>可达性预检查；变更记录</td></tr>
+<tr><td>代价权重 <code>w</code></td><td>阶段切换、连续失败</td><td>±20%/次，总区间由 config 给定</td><td>影子评估 + 回滚</td></tr>
+<tr><td>硬约束阈值</td><td>碰撞/超界后</td><td>只收紧安全项；放松需人工确认</td><td>版本化 + 审计日志</td></tr>
+<tr><td>校准时/阈值</td><td>验证器数据累积</td><td>temperature ∈ [0.5,2]，阈值有界</td><td>held-out 验证 ECE 不升</td></tr>
+<tr><td>任务图/子目标</td><td>失败归因/完成</td><td>增删节点需验证器证据</td><td>版本化、可回放</td></tr>
+</tbody></table>
+<p>规则：<strong>慢环不在控制步内同步调用</strong>；更新写入 <code>task_state</code> 后下一控制步生效；更新必须记 <code>version</code> 与 <code>reason</code>，支持回滚到上一版本。</p>
+<h3>6.4 失败恢复矩阵（示例）</h3>
+<table><thead><tr><th>failure_code</th><th>快环动作</th><th>慢环动作</th></tr></thead><tbody>
+<tr><td>RECOGNITION_ERROR / TARGET_LOST</td><td>停止接近，回到安全位</td><td>重新 grounding、更新目标/置信度</td></tr>
+<tr><td>APPROACH_FAILED</td><td>重试策略（换抓取点/换角度）</td><td>更新 grasp point/约束</td></tr>
+<tr><td>GRASP_MISS</td><td>打开夹爪、退回预抓取位</td><td>调整抓取方式/权重</td></tr>
+<tr><td>SLIP</td><td>停止抬升、重新抓</td><td>降低抬升速度、更新抓取点</td></tr>
+<tr><td>COLLISION</td><td>急停/回退</td><td>更新避让 mask/安全阈值（只收紧）</td></tr>
+<tr><td>WRONG_OBJECT</td><td>放置回原处</td><td>更新目标选择/验证器阈值</td></tr>
+<tr><td>TIMEOUT / SAFETY_STOP</td><td>安全动作/人工接管</td><td>慢环复盘、记录</td></tr>
+</tbody></table>
+<hr/>
+<h2>7. 评测与验收</h2>
+<h3>7.1 指标</h3>
+<table><thead><tr><th>维度</th><th>指标</th><th>目标（M5 验收待定基线）</th></tr></thead><tbody>
+<tr><td>零样本识别</td><td>目标 grounding 准确率、mask IoU、目标选择正确率</td><td>见各工作区门</td></tr>
+<tr><td>抓取</td><td><strong>未见物体抓取成功率</strong>、误抓率、碰撞率、平均尝试次数</td><td>相对基线显著提升</td></tr>
+<tr><td>头质量</td><td>AUC/AP、ECE/Brier、进度 MAE/Spearman、属性 mAP</td><td>4.2.3 门槛</td></tr>
+<tr><td>规划增益</td><td>用头 vs 只用 latent L1 vs 随机/纯几何</td><td>统计显著</td></tr>
+<tr><td>长时程/多物体</td><td>多物体任务完成率、子目标完成率、重规划次数</td><td>见 M4</td></tr>
+<tr><td>系统</td><td>控制频率、规划延迟、Qwen 调用次数/延迟</td><td>满足 2.2 预算</td></tr>
+<tr><td>安全</td><td>约束违反率、碰撞率、人工接管率</td><td>不高于基线</td></tr>
+</tbody></table>
+<h3>7.2 基线与消融</h3>
+<p>基线：</p>
+<ol>
+<li>纯几何抓取（无学习头）；2. V-JEPA2-AC 原版（目标图 latent L1，无头/无 Qwen 调制）；3. Qwen 关键帧 + MPC（对照，验证"不生成关键帧"的必要性）；4. 无慢环（固定权重）；5. 本方案完整版。</li>
+</ol>
+<p>消融：</p>
+<ul>
+<li>目标物体 token 有无；patch-attention vs 全局池化；真实/预测 latent 混合；Qwen 条件 FiLM；硬约束 vs 软代价；慢环更新开/关；post-train 冻结 vs adapter；warm start vs 随机 CEM。</li>
+</ul>
+<h3>7.3 验收门（里程碑）</h3>
+<table><thead><tr><th>里程碑</th><th>验收</th></tr></thead><tbody>
+<tr><td>M0</td><td>接口 schema + mock + 契约测试全过（无需硬件）</td></tr>
+<tr><td>M1</td><td>Qwen 慢环识别/grounding 在静态多物体图上达标；头 v0 AUC/ECE 达标；WM 服务可调用</td></tr>
+<tr><td>M2</td><td>仿真单物体抓取闭环；零样本物体集成功率 &gt; 基线</td></tr>
+<tr><td>M3</td><td>新臂 post-train 过动作条件性 + 规划可行性；多头 patch 版达标</td></tr>
+<tr><td>M4</td><td>多物体顺序抓取 + Qwen 调制 + 慢环更新；消融完成</td></tr>
+<tr><td>M5</td><td>真机/新臂迁移 + 完整评测报告；安全指标达标</td></tr>
+</tbody></table>
+<p>统计：每任务 ≥20 次尝试、≥3 随机种子（仿真）；报告均值±95% CI；真机按可用样本量报告。</p>
+<hr/>
+<h2>8. 分工、里程碑与协作规则</h2>
+<h3>8.1 工作流划分（Workstreams）</h3>
+<table><thead><tr><th>工作区</th><th>范围</th><th>主要交付</th><th>对外接口</th></tr></thead><tbody>
+<tr><td><strong>A 慢环/Qwen</strong></td><td>Qwen-VL 服务、grounding、schema、伪标签、验证器语义部分</td><td><code>qwen_slow_loop</code> 服务、prompts、schema、伪标签工具</td><td><code>/slow_loop/evaluate</code>、<code>/verifier/check</code>（语义）</td></tr>
+<tr><td><strong>B 世界模型/post-train</strong></td><td>V-JEPA2-AC 适配、新臂 post-train、权重导出、数值 parity</td><td>AC 服务、post-train 脚本、权重/card、parity 报告</td><td><code>/world_model/predict</code></td></tr>
+<tr><td><strong>C 代价头/规划</strong></td><td>标量头训练/校准、CEM/MPC、代价归一化</td><td>头模型、规划器、配置</td><td><code>/heads/score</code>、<code>/planner/step</code></td></tr>
+<tr><td><strong>D 几何/安全</strong></td><td>标定、3D 抓取点、碰撞/可达/限位过滤、安全回退</td><td>安全层服务、标定工具</td><td><code>/safety/check</code></td></tr>
+<tr><td><strong>E 仿真/数据/执行</strong></td><td>仿真环境、数据采集、Episode 格式、执行适配器、验证器几何部分</td><td>数据集、仿真闭环、机器人适配器</td><td><code>execution.step/reset</code>、<code>/verifier/check</code>（状态）</td></tr>
+<tr><td><strong>F 集成/评测</strong></td><td>契约测试、端到端集成、评测基准、报告</td><td>集成 demo、评测报告、CI</td><td>全部</td></tr>
+</tbody></table>
+<h3>8.2 RACI（简版）</h3>
+<table><thead><tr><th>事项</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr></thead><tbody>
+<tr><td>接口 schema/契约</td><td>C</td><td>C</td><td>C</td><td>C</td><td>C</td><td><strong>A/R</strong></td></tr>
+<tr><td>Qwen 慢环</td><td><strong>R</strong></td><td>I</td><td>C</td><td>I</td><td>C</td><td>A</td></tr>
+<tr><td>AC post-train</td><td>I</td><td><strong>R</strong></td><td>C</td><td>I</td><td>C</td><td>A</td></tr>
+<tr><td>头训练/校准</td><td>C</td><td>C</td><td><strong>R</strong></td><td>I</td><td>C</td><td>A</td></tr>
+<tr><td>安全层</td><td>I</td><td>C</td><td>C</td><td><strong>R</strong></td><td>C</td><td>A</td></tr>
+<tr><td>仿真数据/执行</td><td>I</td><td>C</td><td>C</td><td>C</td><td><strong>R</strong></td><td>A</td></tr>
+<tr><td>端到端评测</td><td>C</td><td>C</td><td>C</td><td>C</td><td>C</td><td><strong>R</strong></td></tr>
+</tbody></table>
+<h3>8.3 里程碑与依赖</h3>
+<pre class="code"><code class="lang-text">M0 接口冻结 ─┬─▶ M1 慢环/头/WM 单模块就绪 ─┬─▶ M2 仿真单物体闭环
+              │                              ├─▶ M3 新臂 post-train + 多头
+              │                              └─▶ M4 多物体+慢环更新
+              └──────────────────────────────▶ M5 真机迁移/最终评测</code></pre>
+<ul>
+<li>M0 必须先于所有编码：schema 冻结 + mock + 契约测试；</li>
+<li>M1 依赖 M0；M2 依赖 M1 的 A/B/C/D；M3 依赖 B（新臂数据由 E 提供）；M4 依赖 M2/M3；M5 依赖 M4。</li>
+<li>建议周期（可调整）：M0 1 周、M1 2 周、M2 2 周、M3 2 周、M4 2 周、M5 3 周。</li>
+</ul>
+<h3>8.4 协作规则</h3>
+<ol>
+<li><strong>仓库/目录</strong>：见附录 F；每个工作流独立目录，<strong>不跨目录写文件</strong>；共享区只读。</li>
+<li><strong>接口变更</strong>：先改 <code>schemas/</code> + 契约测试 → 评审 → 升版本；不兼容升 major，所有服务同步升级。</li>
+<li><strong>分支/PR</strong>：<code>feat/&lt;workstream&gt;-&lt;topic&gt;</code>；PR 必须过契约测试 + 相关单测；至少 1 名其他工作区 reviewer。</li>
+<li><strong>数据/模型版本</strong>：只用 manifest 引用；禁止隐式"最新"路径；数据集/权重变更通知全员。</li>
+<li><strong>复现</strong>：每个里程碑产物附 <code>reproduce.sh</code> 或 notebook；报告含 seed、版本、硬件、延迟。</li>
+<li><strong>同步节奏</strong>：每周一次跨工作区同步（接口/风险/数据）；阻塞项进 issue 看板，24h 内响应。</li>
+<li><strong>安全红线</strong>：真机测试必须有人在场 + 急停；软件安全层不得替代硬件安全；违反安全阈值的更新一律回滚。</li>
+</ol>
+<hr/>
+<h2>9. 风险登记表</h2>
+<table><thead><tr><th>风险</th><th>影响</th><th>概率</th><th>对策</th><th>责任</th></tr></thead><tbody>
+<tr><td>Qwen grounding 错误/幻觉</td><td>抓错物体、目标不可达</td><td>中</td><td>mask/几何校验、多帧一致性、置信度阈值、失败重识别</td><td>A/D</td></tr>
+<tr><td>零样本物体上头过拟合类别</td><td>新物体成功率低</td><td>中高</td><td>目标 token 不带类别、类别留出、实例对比、仿真大规模随机化</td><td>C/E</td></tr>
+<tr><td>无目标抓取图像，AC <code>J_goal</code> 不可用</td><td>规划缺少吸引项</td><td>高</td><td>成功头 + 几何接近为主；检索式 goal 辅助</td><td>C/B</td></tr>
+<tr><td>AC 新臂域偏移</td><td>预测失真、规划失败</td><td>高</td><td>post-train + adapter、动作条件性验收、仿真先行</td><td>B/E</td></tr>
+<tr><td>头被 MPC 利用（假高概率）</td><td>误抓/空抓</td><td>中</td><td>独立验证器、属性头交叉、不确定性惩罚、硬约束</td><td>C/F</td></tr>
+<tr><td>无深度/标定误差</td><td>3D 抓取点/碰撞不准</td><td>中</td><td>标定流程、保守工作空间、深度相机优先</td><td>D/E</td></tr>
+<tr><td>延迟超预算（CPU/大模型）</td><td>快环不可用</td><td>高</td><td>GPU、批量、action repeat、异步慢环、模型量化</td><td>B/C/F</td></tr>
+<tr><td>慢环更新导致代价震荡/不安全</td><td>行为退化</td><td>中</td><td>有界更新、影子评估、版本化、回滚、人工确认</td><td>A/F</td></tr>
+<tr><td>仿真-真机差距</td><td>迁移失败</td><td>高</td><td>域随机化、真机小样本校准、分阶段验收</td><td>E/F</td></tr>
+<tr><td>接口漂移</td><td>集成返工</td><td>中</td><td>schema 冻结 + 契约测试 + 版本协商</td><td>F</td></tr>
+</tbody></table>
+<hr/>
+<h2>10. 附录</h2>
+<h3>A. JSON Schema 文件清单（M0 交付）</h3>
+<pre class="code"><code class="lang-text">schemas/
+  common.schema.json          # Observation/Action/State
+  slow_loop_request.schema.json
+  slow_loop_response.schema.json
+  target_spec.schema.json
+  cost_spec.schema.json
+  verifier_result.schema.json
+  head_outputs.schema.json
+  planner_request.schema.json
+  planner_response.schema.json
+  task_state.schema.json
+  episode_meta.schema.json</code></pre>
+<h3>B. 代价归一化与公式</h3>
+<pre class="code"><code class="lang-text">rank01(x) = rank_percentile(x among candidates)          # 0..1
+z(x)      = (x - mean_candidates) / (std_candidates + eps)
+
+J = feasible_mask * (
+      w_approach * rank01(d_ee_grasp)
+    + w_grasp    * (-log(clamp(p_grasp, 1e-4, 1)))
+    + w_progress * (1 - progress)
+    + w_attr     * (1 - p_attr_required)
+    + w_smooth   * rank01(smoothness)
+    + w_uncertainty * rank01(uncertainty)
+)</code></pre>
+<ul>
+<li><code>feasible_mask</code>：几何/运动学/碰撞硬过滤；</li>
+<li>权重 <code>w</code> 由慢环在 <code>configs/planner.yaml</code> 给定范围内更新；</li>
+<li><code>p_grasp</code> 必须经校准（temperature/isotonic），校准参数版本写入 HeadOutputs。</li>
+</ul>
+<h3>C. Canonical 动作/状态约定</h3>
+<ul>
+<li>坐标系：机器人基座 <code>base</code>；相机标定 <code>T_base_camera</code>；</li>
+<li>状态：<code>[x,y,z,roll,pitch,yaw,gripper]</code>（米/弧度/0..1）；</li>
+<li>动作：<code>[Δx,Δy,Δz,Δroll,Δpitch,Δyaw,Δgripper]</code>（米/弧度/增量）；</li>
+<li>与 V-JEPA2-AC 官方口径一致（extrinsic Euler xyz、动作由相邻状态差分）；适配器负责 quaternion/rotvec ↔ Euler 转换并处理角度包裹；</li>
+<li>限幅：由机器人适配器/安全层给出，训练数据也应按相同限幅归一化。</li>
+</ul>
+<h3>D. 契约测试清单（M0 必须全过）</h3>
+<ul>
+<li>[ ] 每个 schema 有合法/非法样例，非法样例必须被拒绝；</li>
+<li>[ ] mock 服务端可启动，返回固定结果，端到端链路可跑通（无真实模型/硬件）；</li>
+<li>[ ] 版本协商：错误 major 版本被拒绝并返回明确错误码；</li>
+<li>[ ] 超时/失败策略：Qwen 超时→stale；WM 超时→安全回退；验证器失败→UNKNOWN；</li>
+<li>[ ] 数据/模型 manifest 必填字段校验；</li>
+<li>[ ] Episode 格式加载器对样例数据可读，字段形状/类型符合 3.1.7。</li>
+</ul>
+<h3>E. 术语表</h3>
+<table><thead><tr><th>术语</th><th>含义</th></tr></thead><tbody>
+<tr><td>latent</td><td>编码器对每个 patch 输出的高维向量（ViT-L 1024 / ViT-g 1408 维）</td></tr>
+<tr><td>latent 空间</td><td>所有 latent 构成的空间；训练/规划距离在此度量</td></tr>
+<tr><td>标量头</td><td>把 latent 映射为概率/进度/属性等标量的轻量模型</td></tr>
+<tr><td>TargetSpec</td><td>慢环给出的目标物体/抓取点/约束/权重结构化描述</td></tr>
+<tr><td>VerifierResult</td><td>独立验证器的成功/失败/进度/证据</td></tr>
+<tr><td>CEM/MPC</td><td>交叉熵方法优化动作序列；滚动时域执行第一步</td></tr>
+<tr><td>canonical action</td><td>统一 7 维末端增量动作接口</td></tr>
+<tr><td>embodiment_id</td><td>机器人/夹爪/相机组合标识，用于 post-train 与头条件</td></tr>
+</tbody></table>
+<h3>F. 建议目录结构（跨工作区共享仓库）</h3>
+<pre class="code"><code class="lang-text">world_model_agent/
+├── docs/
+│   └── 长时程多模态智能体_零样本多物体抓取_任务流程_v2.md   # 本文档
+├── schemas/                 # JSON Schema + 样例 + 版本
+├── contracts/               # mock 服务 + 契约测试
+├── qwen_slow_loop/          # A: prompts, service, pseudo-label tools
+├── world_model/             # B: V-JEPA2-AC adapter, post-train, export
+├── cost_heads/              # C: training, inference, calibration
+├── planner/                 # C: CEM/MPC, cost builder
+├── safety/                  # D: geometry, collision, reachability
+├── simulation/              # E: env wrappers, data generation
+├── execution/               # E: sim/robot adapters
+├── verifier/                # A/E: Qwen + state/geometry verification
+├── data_pipeline/           # E: episode format, latent cache, registry
+├── eval/                    # F: benchmarks, metrics, reports
+├── configs/                 # planner/head/post-train configs + registry
+├── scripts/                 # reproduce/run entrypoints
+└── tests/                   # unit + contract + integration</code></pre>
+<h3>G. 现有可复用资产（<code>paper_ws/src/v-jepa2</code>）</h3>
+<table><thead><tr><th>资产</th><th>用途</th></tr></thead><tbody>
+<tr><td>C++ <code>vjepa2_encode</code> / <code>vjepa2_predict</code> / <code>vjepa2_ac</code></td><td>编码/预训练 predictor/AC 前向；权重 manifest 格式见 <code>docs/SPEC.md</code></td></tr>
+<tr><td>官方真实权重 <code>data/weights/vitl_real.bin</code>、<code>ac_vitg_real.bin</code></td><td>基线/初始化；post-train 起点</td></tr>
+<tr><td><code>tools/export_weights.py</code>、<code>tools/verify_weights.py</code></td><td>权重导出/校验（PyTorch → C++）</td></tr>
+<tr><td><code>tools/run_stage_demo.py</code>、<code>tools/heavy_run.sh</code></td><td>前向验证/可视化与内存看门狗</td></tr>
+<tr><td><code>results/parity_report.md</code>、<code>results/stage_demo/*</code></td><td>数值 parity 与 latent 验收基线</td></tr>
+<tr><td>说明</td><td>现有实现为 CPU fp32；快环实时化需新增 GPU/批量推理路径（B/C 组）</td></tr>
+</tbody></table>
+<h3>H. 评审问题清单（请各工作区在 M0 前确认）</h3>
+<ol>
+<li>新机械臂型号/DoF/夹爪/相机是否有标定与深度？</li>
+<li>仿真器选型（MuJoCo/Robosuite/Isaac）与渲染/物理步长？</li>
+<li>Qwen 版本与部署方式（本地/API）、可接受的慢环延迟？</li>
+<li>快环 GPU 预算（显存/型号）与目标控制频率？</li>
+<li>真机安全负责人与急停流程？</li>
+<li>数据存储位置/容量（仿真 50k episodes 的 RGB+latent 体积）？</li>
+<li>是否有可用的示教数据/物体集合（用于冷启动）？</li>
+</ol>
+<hr/>
+<blockquote>本文档为 v2.0 草案：接口/字段/阈值在 M0 评审后冻结。变更请走 <code>schemas/</code> + 契约测试 + 版本协商流程。</blockquote>
+</body></html>

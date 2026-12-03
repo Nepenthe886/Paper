@@ -1,0 +1,350 @@
+{
+ "atol": 1e-05,
+ "dtype": "fp32",
+ "dump": "data/out/real_pred",
+ "extra_in_dump": [],
+ "golden": "data/golden/pred_vitl_real",
+ "kind": "predict",
+ "min_cos": 0.99999,
+ "ok": true,
+ "rows": [
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    1024,
+    384
+   ],
+   "golden_shape": [
+    2,
+    1024,
+    384
+   ],
+   "got_norm": 11763.736160203827,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.predictor_embed",
+   "ok": true,
+   "ref_norm": 11763.736160203827,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11840.806635000792,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.00",
+   "ok": true,
+   "ref_norm": 11840.806635000792,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11901.245350514853,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.01",
+   "ok": true,
+   "ref_norm": 11901.245350514853,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11911.93284180132,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.02",
+   "ok": true,
+   "ref_norm": 11911.93284180132,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11832.32901970878,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.03",
+   "ok": true,
+   "ref_norm": 11832.32901970878,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11754.212285543676,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.04",
+   "ok": true,
+   "ref_norm": 11754.212285543676,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11678.391556169714,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.05",
+   "ok": true,
+   "ref_norm": 11678.391556169714,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11577.421578849184,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.06",
+   "ok": true,
+   "ref_norm": 11577.421578849184,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11486.004553869583,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.07",
+   "ok": true,
+   "ref_norm": 11486.004553869583,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11405.402762823418,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.08",
+   "ok": true,
+   "ref_norm": 11405.402762823418,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11280.282841095188,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.09",
+   "ok": true,
+   "ref_norm": 11280.282841095188,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11247.082451286706,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.10",
+   "ok": true,
+   "ref_norm": 11247.082451286706,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 11482.003700728581,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.block.11",
+   "ok": true,
+   "ref_norm": 11482.003700728581,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    2048,
+    384
+   ],
+   "golden_shape": [
+    2,
+    2048,
+    384
+   ],
+   "got_norm": 939.6086027494746,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.norm",
+   "ok": true,
+   "ref_norm": 939.6086027494746,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    1024,
+    384
+   ],
+   "golden_shape": [
+    2,
+    1024,
+    384
+   ],
+   "got_norm": 375.31051568418746,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred.proj",
+   "ok": true,
+   "ref_norm": 375.31051568418746,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    2,
+    1024,
+    1024
+   ],
+   "golden_shape": [
+    2,
+    1024,
+    1024
+   ],
+   "got_norm": 917.985212390956,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "out",
+   "ok": true,
+   "ref_norm": 917.985212390956,
+   "rel_l2": 0.0,
+   "status": "OK"
+  }
+ ],
+ "tensors_checked": 16,
+ "weights": "vitl_real.bin"
+}

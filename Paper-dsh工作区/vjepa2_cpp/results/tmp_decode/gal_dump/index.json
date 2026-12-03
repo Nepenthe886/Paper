@@ -1,0 +1,34 @@
+{
+   "format": "vjepa2-golden-v1",
+   "meta": {
+     "argv": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/build/vjepa2_encode --weights /home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/weights/vitl_real.bin --input results/tmp_decode/gal.bin --input-shape 21,3,2,256,256 --dump results/tmp_decode/gal_dump",
+     "config": {
+       "depth": 24,
+       "embed_dim": 1024,
+       "img_size": 256,
+       "in_chans": 3,
+       "mlp_ratio": 4,
+       "norm_eps": 9.9999999999999995e-07,
+       "num_frames": 64,
+       "num_heads": 16,
+       "patch_size": 16,
+       "qkv_bias": true,
+       "tubelet_size": 2,
+       "use_rope": true
+     },
+     "dtype": "fp32",
+     "kind": "encode",
+     "weights": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/weights/vitl_real.bin"
+   },
+   "tensors": {
+     "out": {
+       "dtype": "float32",
+       "file": "out.bin",
+       "shape": [
+         21,
+         256,
+         1024
+       ]
+     }
+   }
+ }

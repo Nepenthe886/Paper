@@ -1,0 +1,35 @@
+{
+ "atol": 1e-05,
+ "dtype": "fp32",
+ "dump": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/out/vjepa2_run_all.PZZeaH/audit_enc_vitg_256",
+ "extra_in_dump": [],
+ "golden": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/golden/enc_vitg_256",
+ "kind": "encode",
+ "min_cos": 0.99999,
+ "ok": true,
+ "rows": [
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "got_norm": 1698.1114493340829,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "out",
+   "ok": true,
+   "ref_norm": 1698.1114493340829,
+   "rel_l2": 0.0,
+   "status": "OK"
+  }
+ ],
+ "tensors_checked": 1,
+ "weights": "vitg.bin"
+}

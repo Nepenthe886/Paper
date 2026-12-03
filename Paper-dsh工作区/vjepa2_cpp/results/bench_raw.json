@@ -1,0 +1,421 @@
+{
+ "generated_at": "2026-12-03T14:50:56+0800",
+ "host": {
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "cpu_count": 16
+ },
+ "records": [
+  {
+   "label": "ops_test_9cases",
+   "cmd": [
+    "./build/vjepa2_ops_test",
+    "data/golden/ops",
+    "1e-6"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_ops_test] root=data/golden/ops atol=1.0e-06\n[ OK ] rope_basic       y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] rope_dup         y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] rope_3d          y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] rope_action      y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] sdpa_bool        y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] conv3d           y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] ln               y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] gelu             y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n[ OK ] mlp              y            max|d|=0.000e+00 cos=1.000000000 (atol=1.0e-06)\n\n[vjepa2_ops_test] 9/9 checks passed\n",
+   "wall_py_s": 0.259,
+   "exit_code": 0,
+   "user_s": 0.23,
+   "sys_s": 0.05,
+   "cpu_pct": 112,
+   "elapsed_str": "0:00.25",
+   "wall_s": 0.25,
+   "maxrss_kb": 116980,
+   "exit_status": 0,
+   "maxrss_mb": 114.2,
+   "meta": {}
+  },
+  {
+   "label": "enc_vitl_b1_t16_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--input",
+    "data/samples/clip_16x256.bin",
+    "--input-shape",
+    "1,3,16,256,256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,256,256] out=[1,2048,1024] dtype=fp32 device=cpu\n",
+   "wall_py_s": 4.155,
+   "exit_code": 0,
+   "user_s": 25.68,
+   "sys_s": 1.77,
+   "cpu_pct": 661,
+   "elapsed_str": "0:04.15",
+   "wall_s": 4.15,
+   "maxrss_kb": 1620040,
+   "exit_status": 0,
+   "maxrss_mb": 1582.1,
+   "meta": {
+    "tokens": 2048
+   },
+   "tokens_per_s": 493.5
+  },
+  {
+   "label": "enc_vitl_b2_t16_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--input",
+    "data/samples/clip_B2_T16_256.bin",
+    "--input-shape",
+    "2,3,16,256,256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[2,3,16,256,256] out=[2,2048,1024] dtype=fp32 device=cpu\n",
+   "wall_py_s": 7.12,
+   "exit_code": 0,
+   "user_s": 46.04,
+   "sys_s": 2.87,
+   "cpu_pct": 687,
+   "elapsed_str": "0:07.11",
+   "wall_s": 7.11,
+   "maxrss_kb": 1822028,
+   "exit_status": 0,
+   "maxrss_mb": 1779.3,
+   "meta": {
+    "tokens": 4096
+   },
+   "tokens_per_s": 576.1
+  },
+  {
+   "label": "enc_vitl_b1_t64_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--input",
+    "data/samples/clip_B1_T64_256.bin",
+    "--input-shape",
+    "1,3,64,256,256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,64,256,256] out=[1,8192,1024] dtype=fp32 device=cpu\n",
+   "wall_py_s": 21.371,
+   "exit_code": 0,
+   "user_s": 142.79,
+   "sys_s": 8.06,
+   "cpu_pct": 705,
+   "elapsed_str": "0:21.36",
+   "wall_s": 21.36,
+   "maxrss_kb": 2058472,
+   "exit_status": 0,
+   "maxrss_mb": 2010.2,
+   "meta": {
+    "tokens": 8192
+   },
+   "tokens_per_s": 383.5
+  },
+  {
+   "label": "enc_vitl_b1_t16_384",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--input",
+    "data/samples/clip_B1_T16_384.bin",
+    "--input-shape",
+    "1,3,16,384,384"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,384,384] out=[1,4608,1024] dtype=fp32 device=cpu\n",
+   "wall_py_s": 9.316,
+   "exit_code": 0,
+   "user_s": 62.07,
+   "sys_s": 3.11,
+   "cpu_pct": 699,
+   "elapsed_str": "0:09.31",
+   "wall_s": 9.31,
+   "maxrss_kb": 1877760,
+   "exit_status": 0,
+   "maxrss_mb": 1833.8,
+   "meta": {
+    "tokens": 4608
+   },
+   "tokens_per_s": 495.0
+  },
+  {
+   "label": "enc_vitl_b1_t16_256_bf16",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--input",
+    "data/samples/clip_16x256.bin",
+    "--input-shape",
+    "1,3,16,256,256",
+    "--dtype",
+    "bf16"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,256,256] out=[1,2048,1024] dtype=bf16 device=cpu\n",
+   "wall_py_s": 2.422,
+   "exit_code": 0,
+   "user_s": 15.86,
+   "sys_s": 1.01,
+   "cpu_pct": 696,
+   "elapsed_str": "0:02.42",
+   "wall_s": 2.42,
+   "maxrss_kb": 1122944,
+   "exit_status": 0,
+   "maxrss_mb": 1096.6,
+   "meta": {
+    "tokens": 2048
+   },
+   "tokens_per_s": 846.3
+  },
+  {
+   "label": "enc_vitg_b1_t16_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitg.bin",
+    "--input",
+    "data/samples/clip_16x256.bin",
+    "--input-shape",
+    "1,3,16,256,256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,256,256] out=[1,2048,1408] dtype=fp32 device=cpu\n",
+   "wall_py_s": 13.46,
+   "exit_code": 0,
+   "user_s": 67.0,
+   "sys_s": 7.16,
+   "cpu_pct": 551,
+   "elapsed_str": "0:13.45",
+   "wall_s": 13.45,
+   "maxrss_kb": 4575732,
+   "exit_status": 0,
+   "maxrss_mb": 4468.5,
+   "meta": {
+    "tokens": 2048
+   },
+   "tokens_per_s": 152.3
+  },
+  {
+   "label": "enc_vitg_b1_t16_384",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitg384.bin",
+    "--input",
+    "data/samples/clip_B1_T16_384.bin",
+    "--input-shape",
+    "1,3,16,384,384"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,384,384] out=[1,4608,1408] dtype=fp32 device=cpu\n",
+   "wall_py_s": 29.411,
+   "exit_code": 0,
+   "user_s": 172.28,
+   "sys_s": 10.54,
+   "cpu_pct": 621,
+   "elapsed_str": "0:29.41",
+   "wall_s": 29.41,
+   "maxrss_kb": 4981096,
+   "exit_status": 0,
+   "maxrss_mb": 4864.4,
+   "meta": {
+    "tokens": 4608
+   },
+   "tokens_per_s": 156.7
+  },
+  {
+   "label": "enc_vitg_b1_t64_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitg.bin",
+    "--input",
+    "data/samples/clip_B1_T64_256.bin",
+    "--input-shape",
+    "1,3,64,256,256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,64,256,256] out=[1,8192,1408] dtype=fp32 device=cpu\n",
+   "wall_py_s": 59.264,
+   "exit_code": 0,
+   "user_s": 371.09,
+   "sys_s": 25.56,
+   "cpu_pct": 669,
+   "elapsed_str": "0:59.26",
+   "wall_s": 59.26,
+   "maxrss_kb": 5015896,
+   "exit_status": 0,
+   "maxrss_mb": 4898.3,
+   "meta": {
+    "tokens": 8192
+   },
+   "tokens_per_s": 138.2
+  },
+  {
+   "label": "enc_vitg_b1_t64_384",
+   "status": "SKIP",
+   "skip": "expected >10 min on CPU (8192 tokens at seq 18432, 22 heads): task allows SKIP",
+   "meta": {}
+  },
+  {
+   "label": "pred_vitl",
+   "cmd": [
+    "./build/vjepa2_predict",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--inputs-from",
+    "data/golden/pred_vitl"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_predict] x_ctx=[2,1024,1024] out=[2,1024,1024] dtype=fp32 device=cpu prefix='predictor' mask_index=1\n",
+   "wall_py_s": 1.015,
+   "exit_code": 0,
+   "user_s": 6.47,
+   "sys_s": 0.25,
+   "cpu_pct": 663,
+   "elapsed_str": "0:01.01",
+   "wall_s": 1.01,
+   "maxrss_kb": 394584,
+   "exit_status": 0,
+   "maxrss_mb": 385.3,
+   "meta": {
+    "tokens": 2048
+   },
+   "tokens_per_s": 2027.7
+  },
+  {
+   "label": "ac_vitg_8f_teacher_forcing",
+   "cmd": [
+    "./build/vjepa2_ac",
+    "--ckpt",
+    "data/weights/ac_vitg.bin",
+    "--inputs-from",
+    "data/golden/ac_vitg",
+    "--teacher-forcing-loss",
+    "1"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_ac] source=golden:data/golden/ac_vitg clip=[1,3,8,256,256] actions=[1,7,7] states=[1,7,7]\n             h=[1,2048,1408] pred=[1,1792,1408] loss_l1=1.135638 dtype=fp32 device=cpu\n",
+   "wall_py_s": 16.151,
+   "exit_code": 0,
+   "user_s": 80.73,
+   "sys_s": 8.67,
+   "cpu_pct": 553,
+   "elapsed_str": "0:16.15",
+   "wall_s": 16.15,
+   "maxrss_kb": 5831216,
+   "exit_status": 0,
+   "maxrss_mb": 5694.5,
+   "meta": {
+    "tokens": 1806
+   },
+   "tokens_per_s": 111.8
+  },
+  {
+   "label": "ac_layers_t2",
+   "cmd": [
+    "./build/vjepa2_ac",
+    "--ckpt",
+    "data/weights/ac_vitg.bin",
+    "--inputs-from",
+    "data/golden/ac_layers",
+    "--dump-layers"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_ac] source=golden:data/golden/ac_layers clip=[1,3,2,256,256] actions=[1,1,7] states=[1,1,7]\n             h=[1,512,1408] pred=[1,256,1408] loss_l1=1.136385 dtype=fp32 device=cpu\n[vjepa2_ac] layer dumps: 69 tensor(s)\n",
+   "wall_py_s": 6.297,
+   "exit_code": 0,
+   "user_s": 24.43,
+   "sys_s": 4.87,
+   "cpu_pct": 465,
+   "elapsed_str": "0:06.29",
+   "wall_s": 6.29,
+   "maxrss_kb": 5997396,
+   "exit_status": 0,
+   "maxrss_mb": 5856.8,
+   "meta": {
+    "tokens": 258
+   },
+   "tokens_per_s": 41.0
+  },
+  {
+   "label": "ac_b4_t8_256",
+   "cmd": [
+    "./build/vjepa2_ac",
+    "--ckpt",
+    "data/weights/ac_vitg.bin",
+    "--input",
+    "data/samples/clip_B4_T8_256.bin",
+    "--input-shape",
+    "4,3,8,256,256",
+    "--actions",
+    "data/samples/actions_B4_T8.bin",
+    "--states",
+    "data/samples/states_B4_T8.bin",
+    "--teacher-forcing-loss",
+    "1"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_ac] source=raw:data/samples/clip_B4_T8_256.bin clip=[4,3,8,256,256] actions=[4,7,7] states=[4,7,7]\n             h=[4,2048,1408] pred=[4,1792,1408] loss_l1=1.124300 dtype=fp32 device=cpu\n",
+   "wall_py_s": 48.904,
+   "exit_code": 0,
+   "user_s": 288.17,
+   "sys_s": 29.52,
+   "cpu_pct": 649,
+   "elapsed_str": "0:48.90",
+   "wall_s": 48.9,
+   "maxrss_kb": 6396648,
+   "exit_status": 0,
+   "maxrss_mb": 6246.7,
+   "meta": {
+    "tokens": 7224
+   },
+   "tokens_per_s": 147.7
+  },
+  {
+   "label": "video_encode_vitl_16f_256",
+   "cmd": [
+    "./build/vjepa2_encode",
+    "--weights",
+    "data/weights/vitl.bin",
+    "--video",
+    "data/samples/test_video.mp4",
+    "--frames",
+    "16",
+    "--res",
+    "256"
+   ],
+   "cwd": ".",
+   "status": "PASS",
+   "stdout_tail": "[vjepa2_encode] clip=[1,3,16,256,256] out=[1,2048,1024] dtype=fp32 device=cpu\n",
+   "wall_py_s": 3.796,
+   "exit_code": 0,
+   "user_s": 24.6,
+   "sys_s": 1.69,
+   "cpu_pct": 692,
+   "elapsed_str": "0:03.79",
+   "wall_s": 3.79,
+   "maxrss_kb": 1630132,
+   "exit_status": 0,
+   "maxrss_mb": 1591.9,
+   "meta": {
+    "tokens": 2048
+   },
+   "tokens_per_s": 540.4
+  }
+ ]
+}

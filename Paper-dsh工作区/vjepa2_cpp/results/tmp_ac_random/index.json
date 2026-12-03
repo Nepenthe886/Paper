@@ -1,0 +1,96 @@
+{
+   "format": "vjepa2-golden-v1",
+   "meta": {
+     "argv": "./build/vjepa2_ac --ckpt /home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/weights/ac_vitg.bin --input /home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/out/stage_demo/ac/clip.bin --input-shape 6,3,2,256,256 --actions /home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/out/stage_demo/ac/actions.bin --states /home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/out/stage_demo/ac/states.bin --teacher-forcing-loss 1 --dump results/tmp_ac_random",
+     "config": {
+       "encoder": {
+         "depth": 40,
+         "embed_dim": 1408,
+         "img_size": 256,
+         "in_chans": 3,
+         "mlp_ratio": 4.3636363636363633,
+         "norm_eps": 9.9999999999999995e-07,
+         "num_frames": 64,
+         "num_heads": 22,
+         "patch_size": 16,
+         "qkv_bias": true,
+         "tubelet_size": 2,
+         "use_rope": true
+       },
+       "predictor": {
+         "action_dim": 7,
+         "depth": 24,
+         "embed_dim": 1408,
+         "img_size": 256,
+         "is_frame_causal": true,
+         "mlp_ratio": 4,
+         "norm_eps": 9.9999999999999995e-07,
+         "num_frames": 64,
+         "num_heads": 16,
+         "patch_size": 16,
+         "predictor_embed_dim": 1024,
+         "qkv_bias": true,
+         "tubelet_size": 2,
+         "use_extrinsics": false,
+         "use_rope": true
+       }
+     },
+     "dtype": "fp32",
+     "kind": "ac",
+     "weights": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/weights/ac_vitg.bin"
+   },
+   "tensors": {
+     "h": {
+       "dtype": "float32",
+       "file": "h.bin",
+       "shape": [
+         6,
+         512,
+         1408
+       ]
+     },
+     "h_norm": {
+       "dtype": "float32",
+       "file": "h_norm.bin",
+       "shape": [
+         6,
+         512,
+         1408
+       ]
+     },
+     "loss_l1": {
+       "dtype": "float32",
+       "file": "loss_l1.bin",
+       "shape": [
+         1
+       ]
+     },
+     "pred": {
+       "dtype": "float32",
+       "file": "pred.bin",
+       "shape": [
+         6,
+         256,
+         1408
+       ]
+     },
+     "pred_next": {
+       "dtype": "float32",
+       "file": "pred_next.bin",
+       "shape": [
+         6,
+         256,
+         1408
+       ]
+     },
+     "pred_norm": {
+       "dtype": "float32",
+       "file": "pred_norm.bin",
+       "shape": [
+         6,
+         256,
+         1408
+       ]
+     }
+   }
+ }

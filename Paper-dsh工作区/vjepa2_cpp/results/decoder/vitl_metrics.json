@@ -1,0 +1,10 @@
+{
+  "tag": "vitl",
+  "dim": 1024,
+  "width": 512,
+  "samples": 252,
+  "val_mse": 0.5504431128501892,
+  "val_psnr_db": 2.5928757190704346,
+  "ckpt": "/home/nepenthe/zmf/Paper/paper_ws/src/v-jepa2/data/decoders/vitl_patch_decoder.pt",
+  "weights": "data/weights/vitl_real.bin"
+}

@@ -1,0 +1,136 @@
+{
+ "atol": 1e-05,
+ "dtype": "fp32",
+ "dump": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/vjepa2_cpp/data/out/vjepa2_run_all.2KEq06/audit_ac_vitg",
+ "extra_in_dump": [],
+ "golden": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/vjepa2_cpp/data/golden/ac_vitg",
+ "kind": "ac",
+ "min_cos": 0.99999,
+ "ok": true,
+ "rows": [
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "got_norm": 1698.1114651658788,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "h",
+   "ok": true,
+   "ref_norm": 1698.1114651658788,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    2048,
+    1408
+   ],
+   "got_norm": 1698.1034730433614,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "h_norm",
+   "ok": true,
+   "ref_norm": 1698.1034730433614,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1,
+    1792,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    1792,
+    1408
+   ],
+   "got_norm": 1021.8931877025469,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred",
+   "ok": true,
+   "ref_norm": 1021.8931877025469,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1,
+    1792,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    1792,
+    1408
+   ],
+   "got_norm": 1588.4189853901544,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred_norm",
+   "ok": true,
+   "ref_norm": 1588.4189853901544,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 1.0,
+   "cpp_shape": [
+    1
+   ],
+   "golden_shape": [
+    1
+   ],
+   "got_norm": 1.135637879371643,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "loss_l1",
+   "ok": true,
+   "ref_norm": 1.135637879371643,
+   "rel_l2": 0.0,
+   "status": "OK"
+  },
+  {
+   "cos": 0.9999999999999987,
+   "cpp_shape": [
+    1,
+    256,
+    1408
+   ],
+   "golden_shape": [
+    1,
+    256,
+    1408
+   ],
+   "got_norm": 385.94140493502124,
+   "max_abs": 0.0,
+   "mean_abs": 0.0,
+   "name": "pred_next",
+   "ok": true,
+   "ref_norm": 385.94140493502124,
+   "rel_l2": 0.0,
+   "status": "OK"
+  }
+ ],
+ "tensors_checked": 6,
+ "weights": "ac_vitg.bin"
+}

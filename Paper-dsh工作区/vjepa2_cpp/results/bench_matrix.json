@@ -1,0 +1,117 @@
+{
+  "title": "V-JEPA2 C++ CPU benchmark matrix",
+  "defaults": {
+    "cwd": ".",
+    "timeout_s": 900,
+    "env": {}
+  },
+  "jobs": [
+    {
+      "label": "ops_test_9cases",
+      "cmd": ["./build/vjepa2_ops_test", "data/golden/ops", "1e-6"],
+      "timeout_s": 120
+    },
+    {
+      "label": "enc_vitl_b1_t16_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--input", "data/samples/clip_16x256.bin",
+              "--input-shape", "1,3,16,256,256"],
+      "meta": {"tokens": 2048}
+    },
+    {
+      "label": "enc_vitl_b2_t16_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--input", "data/samples/clip_B2_T16_256.bin",
+              "--input-shape", "2,3,16,256,256"],
+      "meta": {"tokens": 4096}
+    },
+    {
+      "label": "enc_vitl_b1_t64_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--input", "data/samples/clip_B1_T64_256.bin",
+              "--input-shape", "1,3,64,256,256"],
+      "meta": {"tokens": 8192},
+      "timeout_s": 900
+    },
+    {
+      "label": "enc_vitl_b1_t16_384",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--input", "data/samples/clip_B1_T16_384.bin",
+              "--input-shape", "1,3,16,384,384"],
+      "meta": {"tokens": 4608}
+    },
+    {
+      "label": "enc_vitl_b1_t16_256_bf16",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--input", "data/samples/clip_16x256.bin",
+              "--input-shape", "1,3,16,256,256", "--dtype", "bf16"],
+      "meta": {"tokens": 2048}
+    },
+    {
+      "label": "enc_vitg_b1_t16_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitg.bin",
+              "--input", "data/samples/clip_16x256.bin",
+              "--input-shape", "1,3,16,256,256"],
+      "meta": {"tokens": 2048},
+      "timeout_s": 600
+    },
+    {
+      "label": "enc_vitg_b1_t16_384",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitg384.bin",
+              "--input", "data/samples/clip_B1_T16_384.bin",
+              "--input-shape", "1,3,16,384,384"],
+      "meta": {"tokens": 4608},
+      "timeout_s": 600
+    },
+    {
+      "label": "enc_vitg_b1_t64_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitg.bin",
+              "--input", "data/samples/clip_B1_T64_256.bin",
+              "--input-shape", "1,3,64,256,256"],
+      "meta": {"tokens": 8192},
+      "timeout_s": 900
+    },
+    {
+      "label": "enc_vitg_b1_t64_384",
+      "skip": "expected >10 min on CPU (8192 tokens at seq 18432, 22 heads): task allows SKIP"
+    },
+    {
+      "label": "pred_vitl",
+      "cmd": ["./build/vjepa2_predict", "--weights", "data/weights/vitl.bin",
+              "--inputs-from", "data/golden/pred_vitl"],
+      "meta": {"tokens": 2048}
+    },
+    {
+      "label": "ac_vitg_8f_teacher_forcing",
+      "cmd": ["./build/vjepa2_ac", "--ckpt", "data/weights/ac_vitg.bin",
+              "--inputs-from", "data/golden/ac_vitg", "--teacher-forcing-loss", "1"],
+      "meta": {"tokens": 1806},
+      "timeout_s": 600
+    },
+    {
+      "label": "ac_layers_t2",
+      "cmd": ["./build/vjepa2_ac", "--ckpt", "data/weights/ac_vitg.bin",
+              "--inputs-from", "data/golden/ac_layers", "--dump-layers"],
+      "meta": {"tokens": 258},
+      "timeout_s": 600
+    },
+    {
+      "label": "ac_b4_t8_256",
+      "cmd": ["./build/vjepa2_ac", "--ckpt", "data/weights/ac_vitg.bin",
+              "--input", "data/samples/clip_B4_T8_256.bin",
+              "--input-shape", "4,3,8,256,256",
+              "--actions", "data/samples/actions_B4_T8.bin",
+              "--states", "data/samples/states_B4_T8.bin",
+              "--teacher-forcing-loss", "1"],
+      "meta": {"tokens": 7224},
+      "timeout_s": 900
+    },
+    {
+      "label": "video_encode_vitl_16f_256",
+      "cmd": ["./build/vjepa2_encode", "--weights", "data/weights/vitl.bin",
+              "--video", "data/samples/test_video.mp4", "--frames", "16", "--res", "256"],
+      "meta": {"tokens": 2048},
+      "timeout_s": 300
+    }
+  ]
+}

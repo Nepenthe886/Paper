@@ -1,0 +1,281 @@
+{
+  "stage": "ac",
+  "batch": 6,
+  "parity_note": "h 逐元素一致；batch=1 时 pred 也 bit-exact，batch>1 时仅存在 fp32 SDPA 批量 kernel 的舍入差（相对 L2 约 1e-5 量级，远小于 fp32 数值精度判定）",
+  "ac_weights": "data/weights/ac_vitg_real.bin",
+  "real_weights": true,
+  "note": "official AC weights",
+  "action_fixed": [
+    0.05000000074505806,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.5
+  ],
+  "num_images": 5,
+  "rows": [
+    {
+      "index": 0,
+      "label": "Blue_flower_by_Elena_Stravoravdi + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.8837795853614807,
+      "cos_current": 0.8837795853614807,
+      "l1_current": 0.29528576135635376,
+      "l1_tf": 0.26292315125465393
+    },
+    {
+      "index": 1,
+      "label": "Mirror_by_Uday_Nakade + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.851254940032959,
+      "cos_current": 0.851254940032959,
+      "l1_current": 0.34495335817337036,
+      "l1_tf": 0.2929813861846924
+    },
+    {
+      "index": 2,
+      "label": "jj_light_by_Hiking93 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.9020082950592041,
+      "cos_current": 0.9020082950592041,
+      "l1_current": 0.2677508592605591,
+      "l1_tf": 0.23355813324451447
+    },
+    {
+      "index": 3,
+      "label": "jj_dark_by_Hiking93 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.8837735056877136,
+      "cos_current": 0.8837735056877136,
+      "l1_current": 0.30616137385368347,
+      "l1_tf": 0.2622884511947632
+    },
+    {
+      "index": 4,
+      "label": "franka_frame_0 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.813822865486145,
+      "cos_current": 0.813822865486145,
+      "l1_current": 0.4902437925338745,
+      "l1_tf": 0.32852938771247864
+    },
+    {
+      "index": 5,
+      "label": "franka real transition (frame0 -> frame1)",
+      "action": [
+        0.09236937761306763,
+        0.030987204983830452,
+        0.08427958190441132,
+        -0.017164768651127815,
+        -0.009999051690101624,
+        -2.4072758606052957e-05,
+        0.0
+      ],
+      "state": [
+        0.5804390907287598,
+        -0.0020212342496961355,
+        0.24755726754665375,
+        -3.066615581512451,
+        0.030529797077178955,
+        -1.9127511978149414,
+        0.9969713687896729
+      ],
+      "cos_map_title": "pred vs TRUE frame1 latent",
+      "mean_cos": 0.7080952525138855,
+      "cos_current": 0.742039680480957,
+      "l1_current": 0.6021423935890198,
+      "cos_pred_vs_true_next": 0.7080952525138855,
+      "l1_pred_vs_true_next": 0.6502274870872498,
+      "l1_tf": 0.4375034272670746,
+      "cos_copy_current_vs_true_next": 0.6113182306289673,
+      "l1_copy_current_vs_true_next": 0.5287665128707886,
+      "cos_improvement_vs_copy": 0.09677702188491821,
+      "l1_improvement_vs_copy": -0.12146097421646118,
+      "l1_tf_improvement_vs_copy": 0.09126308560371399
+    }
+  ],
+  "cpp_vs_pytorch": {
+    "h_max_abs": 0.0,
+    "pred_max_abs": 0.001049041748046875,
+    "pred_rel_l2": 2.426142827971489e-06,
+    "pred_mean_abs": 1.429311623724061e-06,
+    "h_rel_l2": 0.0,
+    "bit_exact": false
+  },
+  "latent_metrics": {
+    "loss_tf_cpp": 0.3029639422893524,
+    "rows": [
+      {
+        "label": "Blue_flower_by_Elena_Stravoravdi + fixed action",
+        "cos_current": 0.8837795853614807,
+        "l1_current": 0.29528576135635376,
+        "mean_cos": 0.8837795853614807,
+        "cos_map_title": "pred vs current-frame latent"
+      },
+      {
+        "label": "Mirror_by_Uday_Nakade + fixed action",
+        "cos_current": 0.851254940032959,
+        "l1_current": 0.34495335817337036,
+        "mean_cos": 0.851254940032959,
+        "cos_map_title": "pred vs current-frame latent"
+      },
+      {
+        "label": "jj_light_by_Hiking93 + fixed action",
+        "cos_current": 0.9020082950592041,
+        "l1_current": 0.2677508592605591,
+        "mean_cos": 0.9020082950592041,
+        "cos_map_title": "pred vs current-frame latent"
+      },
+      {
+        "label": "jj_dark_by_Hiking93 + fixed action",
+        "cos_current": 0.8837735056877136,
+        "l1_current": 0.30616137385368347,
+        "mean_cos": 0.8837735056877136,
+        "cos_map_title": "pred vs current-frame latent"
+      },
+      {
+        "label": "franka_frame_0 + fixed action",
+        "cos_current": 0.813822865486145,
+        "l1_current": 0.4902437925338745,
+        "mean_cos": 0.813822865486145,
+        "cos_map_title": "pred vs current-frame latent"
+      },
+      {
+        "label": "franka real transition (frame0 -> frame1)",
+        "cos_current": 0.742039680480957,
+        "l1_current": 0.6021423935890198,
+        "mean_cos": 0.7080952525138855,
+        "cos_map_title": "pred vs TRUE frame1 latent"
+      }
+    ],
+    "franka": {
+      "cos_pred_vs_true_next": 0.7080952525138855,
+      "l1_pred_vs_true_next": 0.6502274870872498,
+      "l1_tf": 0.4375034272670746,
+      "cos_copy_current_vs_true_next": 0.6113182306289673,
+      "l1_copy_current_vs_true_next": 0.5287665128707886,
+      "cos_improvement_vs_copy": 0.09677702188491821,
+      "l1_improvement_vs_copy": -0.12146097421646118,
+      "l1_tf_improvement_vs_copy": 0.09126308560371399
+    }
+  },
+  "latent_panel": "results/stage_demo/ac_latent_panel.png",
+  "acceptance": {
+    "criterion": "C++ vs PyTorch pipeline parity (h exact, pred rel-L2 < 1e-4); semantic future correctness reported only for the single official franka transition (pred vs copy-current baselines)",
+    "pipeline_pass": true,
+    "semantic_improved": true,
+    "semantic_note": "AC 训练损失在 LayerNorm(pred) vs LayerNorm(target) 上计算；因此语义结论用余弦与 LN 空间 L1 比较 copy-current 基线。"
+  },
+  "figure": "results/stage_demo/ac.png",
+  "cards": [
+    "results/stage_demo/cards/ac_00.png",
+    "results/stage_demo/cards/ac_01.png",
+    "results/stage_demo/cards/ac_02.png",
+    "results/stage_demo/cards/ac_03.png",
+    "results/stage_demo/cards/ac_04.png",
+    "results/stage_demo/cards/ac_05.png"
+  ],
+  "decoded": [
+    "results/stage_demo/decoded/ac_00.png",
+    "results/stage_demo/decoded/ac_01.png",
+    "results/stage_demo/decoded/ac_02.png",
+    "results/stage_demo/decoded/ac_03.png",
+    "results/stage_demo/decoded/ac_04.png",
+    "results/stage_demo/decoded/ac_05.png"
+  ],
+  "decoder": "nearest-neighbour real-patch retrieval (no pixel decoder; blocky mosaic expected)",
+  "gallery_size": 21,
+  "gallery": "5 input images + sampled video frames, encoded by the AC encoder"
+}

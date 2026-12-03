@@ -1,0 +1,199 @@
+{
+   "atol": 1.0000000000000001e-05,
+   "min_cos": 0.99999000000000005,
+   "ok": true,
+   "rows": [
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "out",
+       "ok": true,
+       "shape": [
+         2,
+         1024,
+         1024
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.00",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.01",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.02",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.03",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.04",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.05",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1.0000000000000002,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.06",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.07",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.08",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.09",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1.0000000000000002,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.10",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1.0000000000000002,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.block.11",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1.0000000000000002,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.norm",
+       "ok": true,
+       "shape": [
+         2,
+         2048,
+         384
+       ]
+     },
+     {
+       "cos": 1.0000000000000002,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.predictor_embed",
+       "ok": true,
+       "shape": [
+         2,
+         1024,
+         384
+       ]
+     },
+     {
+       "cos": 1,
+       "max_abs": 0,
+       "mean_abs": 0,
+       "name": "pred.proj",
+       "ok": true,
+       "shape": [
+         2,
+         1024,
+         384
+       ]
+     }
+   ]
+ }

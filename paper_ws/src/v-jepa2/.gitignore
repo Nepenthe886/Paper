@@ -1,0 +1,14 @@
+# 构建产物
+build/
+build-*/
+# 大文件（权重 / 金标准 / 输出）不入库，运行 tools/ 下脚本生成
+data/weights/
+data/golden/
+data/out/
+data/samples/*.bin
+__pycache__/
+*.pyc
+results/.heavy.lock
+.mplcache/
+.venv/
+third_party/

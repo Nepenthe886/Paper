@@ -1,0 +1,192 @@
+{
+  "stage": "ac",
+  "batch": 6,
+  "parity_note": "h 逐元素一致；batch=1 时 pred 也 bit-exact，batch>1 时仅存在 fp32 SDPA 批量 kernel 的舍入差（相对 L2 约 1e-5 量级，远小于 fp32 数值精度判定）",
+  "ac_weights": "data/weights/ac_vitg_real.bin",
+  "real_weights": true,
+  "note": "official AC weights",
+  "action_fixed": [
+    0.05000000074505806,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.5
+  ],
+  "num_images": 5,
+  "rows": [
+    {
+      "index": 0,
+      "label": "Blue_flower_by_Elena_Stravoravdi + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.8837478160858154
+    },
+    {
+      "index": 1,
+      "label": "Mirror_by_Uday_Nakade + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.8511782884597778
+    },
+    {
+      "index": 2,
+      "label": "jj_light_by_Hiking93 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.9019564390182495
+    },
+    {
+      "index": 3,
+      "label": "jj_dark_by_Hiking93 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.8837057948112488
+    },
+    {
+      "index": 4,
+      "label": "franka_frame_0 + fixed action",
+      "action": [
+        0.05000000074505806,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.5
+      ],
+      "state": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cos_map_title": "pred vs current-frame latent",
+      "mean_cos": 0.813753604888916
+    },
+    {
+      "index": 5,
+      "label": "franka real transition (frame0 -> frame1)",
+      "action": [
+        0.09236937761306763,
+        0.030987204983830452,
+        0.08427958190441132,
+        -0.017164768651127815,
+        -0.009999051690101624,
+        -2.4072758606052957e-05,
+        0.0
+      ],
+      "state": [
+        0.5804390907287598,
+        -0.0020212342496961355,
+        0.24755726754665375,
+        -3.066615581512451,
+        0.030529797077178955,
+        -1.9127511978149414,
+        0.9969713687896729
+      ],
+      "cos_map_title": "pred vs TRUE frame1 latent",
+      "mean_cos": 0.7080293893814087
+    }
+  ],
+  "cpp_vs_pytorch": {
+    "h_max_abs": 0.0,
+    "pred_max_abs": 0.001049041748046875,
+    "pred_rel_l2": 2.426142827971489e-06,
+    "pred_mean_abs": 1.429311623724061e-06,
+    "h_rel_l2": 0.0,
+    "bit_exact": false
+  },
+  "figure": "results/stage_demo/ac.png",
+  "cards": [
+    "results/stage_demo/cards/ac_00.png",
+    "results/stage_demo/cards/ac_01.png",
+    "results/stage_demo/cards/ac_02.png",
+    "results/stage_demo/cards/ac_03.png",
+    "results/stage_demo/cards/ac_04.png",
+    "results/stage_demo/cards/ac_05.png"
+  ],
+  "decoded": [
+    "results/stage_demo/decoded/ac_00.png",
+    "results/stage_demo/decoded/ac_01.png",
+    "results/stage_demo/decoded/ac_02.png",
+    "results/stage_demo/decoded/ac_03.png",
+    "results/stage_demo/decoded/ac_04.png",
+    "results/stage_demo/decoded/ac_05.png"
+  ],
+  "decoder": "nearest-neighbour real-patch retrieval (no pixel decoder; blocky mosaic expected)",
+  "gallery_size": 21,
+  "gallery": "5 input images + sampled video frames, encoded by the AC encoder"
+}

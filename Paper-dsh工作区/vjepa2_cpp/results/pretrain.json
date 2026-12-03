@@ -1,0 +1,74 @@
+{
+  "stage": "pretrain",
+  "weights": "data/weights/vitl_real.bin (official ViT-L, EMA target_encoder + predictor)",
+  "num_images": 5,
+  "mask": "spatial 8x8 patch block per image, target=64/256 tokens, context=192",
+  "cpp_vs_pytorch": {
+    "encode_masked_max_abs": 0.0,
+    "predict_max_abs": 0.0,
+    "bit_exact": true
+  },
+  "per_image": [
+    {
+      "image": "Blue_flower_by_Elena_Stravoravdi",
+      "mean_cos_pred_vs_true": 0.5727831125259399,
+      "mean_cos_pred_vs_other_image": 0.2910953760147095,
+      "max_cos": 0.8027902841567993,
+      "min_cos": 0.2793143093585968
+    },
+    {
+      "image": "Mirror_by_Uday_Nakade",
+      "mean_cos_pred_vs_true": 0.6568190455436707,
+      "mean_cos_pred_vs_other_image": 0.32097509503364563,
+      "max_cos": 0.8368048071861267,
+      "min_cos": 0.39889952540397644
+    },
+    {
+      "image": "jj_light_by_Hiking93",
+      "mean_cos_pred_vs_true": 0.5439696311950684,
+      "mean_cos_pred_vs_other_image": 0.5211009383201599,
+      "max_cos": 0.76611328125,
+      "min_cos": 0.3043555021286011
+    },
+    {
+      "image": "jj_dark_by_Hiking93",
+      "mean_cos_pred_vs_true": 0.5795183181762695,
+      "mean_cos_pred_vs_other_image": 0.22918656468391418,
+      "max_cos": 0.7471340298652649,
+      "min_cos": 0.42172643542289734
+    },
+    {
+      "image": "franka_frame_0",
+      "mean_cos_pred_vs_true": 0.5408910512924194,
+      "mean_cos_pred_vs_other_image": 0.2935563027858734,
+      "max_cos": 0.6961805820465088,
+      "min_cos": 0.3515182137489319
+    }
+  ],
+  "mean_cos_pred_vs_true": 0.5787962317466736,
+  "mean_cos_pred_vs_other_image": 0.3311828553676605,
+  "figure": "results/stage_demo/pretrain.png",
+  "scores_figure": "results/stage_demo/pretrain_scores.png",
+  "cards": [
+    "results/stage_demo/cards/pretrain_00.png",
+    "results/stage_demo/cards/pretrain_01.png",
+    "results/stage_demo/cards/pretrain_02.png",
+    "results/stage_demo/cards/pretrain_03.png",
+    "results/stage_demo/cards/pretrain_04.png"
+  ],
+  "decoded": [
+    "results/stage_demo/decoded/pretrain_00.png",
+    "results/stage_demo/decoded/pretrain_01.png",
+    "results/stage_demo/decoded/pretrain_02.png",
+    "results/stage_demo/decoded/pretrain_03.png",
+    "results/stage_demo/decoded/pretrain_04.png"
+  ],
+  "decoder": "nearest-neighbour real-patch retrieval (no pixel decoder in V-JEPA 2; blocky mosaic is expected)",
+  "images": [
+    "data/samples/media/images/Blue_flower_by_Elena_Stravoravdi.jpg",
+    "data/samples/media/images/Mirror_by_Uday_Nakade.jpg",
+    "data/samples/media/images/jj_light_by_Hiking93.jpg",
+    "data/samples/media/images/jj_dark_by_Hiking93.jpg",
+    "data/samples/media/images/franka_frame_0.png"
+  ]
+}

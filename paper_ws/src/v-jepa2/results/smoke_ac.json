@@ -1,0 +1,97 @@
+[
+ {
+  "name": "fp32 summary (T=2)",
+  "ok": true,
+  "detail": "parity: 6 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000"
+ },
+ {
+  "name": "fp32 batch B=2 (T=2)",
+  "ok": true,
+  "detail": "parity: 6 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000"
+ },
+ {
+  "name": "fp32 per-layer (T=3)",
+  "ok": true,
+  "detail": "parity: 11 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000; 2 blocks"
+ },
+ {
+  "name": "bf16 (T=2, SPEC 6.15)",
+  "ok": true,
+  "detail": "parity: 11 tensors, 0 failed, atol=1.000e-02 min_cos=0.99900000"
+ },
+ {
+  "name": "npz -> AC forward (stored)",
+  "ok": true,
+  "detail": "parity: 6 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000"
+ },
+ {
+  "name": "npz -> AC forward (deflate)",
+  "ok": true,
+  "detail": "parity: 6 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000"
+ },
+ {
+  "name": "npz reconstruction vs python",
+  "ok": true,
+  "detail": "clip=0.00e+00 actions=0.00e+00 states=0.00e+00 (<=1e-5)"
+ },
+ {
+  "name": "franka poses_to_diff (C++ vs SciPy-equiv)",
+  "ok": true,
+  "detail": "actions=0.00e+00 states=0.00e+00 (<=1e-5)"
+ },
+ {
+  "name": "poses_to_diff gimbal lock",
+  "ok": true,
+  "detail": "max|d|=0.00e+00"
+ },
+ {
+  "name": "raw --input/--actions/--states",
+  "ok": true,
+  "detail": "parity: 6 tensors, 0 failed, atol=1.000e-05 min_cos=0.99999000"
+ },
+ {
+  "name": "--dump-layers enc.*/ac.* names",
+  "ok": true,
+  "detail": "15 tensors dumped"
+ },
+ {
+  "name": "--teacher-forcing-loss 0",
+  "ok": true,
+  "detail": "5 tensors, no loss_l1"
+ },
+ {
+  "name": "CLI --help exit 0",
+  "ok": true,
+  "detail": "usage printed"
+ },
+ {
+  "name": "CLI missing --ckpt -> exit 1",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "CLI missing input -> exit 1",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "dump format round-trip",
+  "ok": true,
+  "detail": "dump -> --inputs-from + --compare pass"
+ },
+ {
+  "name": "CLI parity mismatch -> exit 2",
+  "ok": true,
+  "detail": "exit=2"
+ },
+ {
+  "name": "CLI bad ckpt -> exit 1",
+  "ok": true,
+  "detail": ""
+ },
+ {
+  "name": "video IO (OpenCV path)",
+  "ok": true,
+  "detail": "video-vs-raw encode max|d|=0.00e+00 (decode+resize+RGB+normalize)"
+ }
+]
