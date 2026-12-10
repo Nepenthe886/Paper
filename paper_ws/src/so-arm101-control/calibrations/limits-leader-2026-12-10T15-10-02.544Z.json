@@ -1,0 +1,87 @@
+{
+  "format": "soarm101-limits-calibration",
+  "version": 1,
+  "createdAt": "2026-12-10T15:10:02.544Z",
+  "role": "leader",
+  "mock": false,
+  "rows": [
+    {
+      "id": 1,
+      "label": "肩部旋转",
+      "measuredMin": 1249,
+      "measuredMax": 2850,
+      "span": 1601,
+      "center": 2050,
+      "crossing": false,
+      "minAngleLimit": 1259,
+      "maxAngleLimit": 2840,
+      "eepromWritable": true,
+      "issue": null
+    },
+    {
+      "id": 2,
+      "label": "肩部抬升",
+      "measuredMin": 1866,
+      "measuredMax": 4224,
+      "span": 2358,
+      "center": 3045,
+      "crossing": true,
+      "minAngleLimit": null,
+      "maxAngleLimit": null,
+      "eepromWritable": false,
+      "issue": null
+    },
+    {
+      "id": 3,
+      "label": "肘部弯曲",
+      "measuredMin": -156,
+      "measuredMax": 2048,
+      "span": 2204,
+      "center": 946,
+      "crossing": true,
+      "minAngleLimit": null,
+      "maxAngleLimit": null,
+      "eepromWritable": false,
+      "issue": null
+    },
+    {
+      "id": 4,
+      "label": "腕部俯仰",
+      "measuredMin": 1933,
+      "measuredMax": 4230,
+      "span": 2297,
+      "center": 3082,
+      "crossing": true,
+      "minAngleLimit": null,
+      "maxAngleLimit": null,
+      "eepromWritable": false,
+      "issue": null
+    },
+    {
+      "id": 5,
+      "label": "腕部旋转",
+      "measuredMin": 135,
+      "measuredMax": 3948,
+      "span": 3813,
+      "center": 2042,
+      "crossing": false,
+      "minAngleLimit": 145,
+      "maxAngleLimit": 3938,
+      "eepromWritable": true,
+      "issue": null
+    },
+    {
+      "id": 6,
+      "label": "夹爪",
+      "measuredMin": 2049,
+      "measuredMax": 3268,
+      "span": 1219,
+      "center": 2659,
+      "crossing": false,
+      "minAngleLimit": 2059,
+      "maxAngleLimit": 3258,
+      "eepromWritable": true,
+      "issue": null
+    }
+  ]
+}

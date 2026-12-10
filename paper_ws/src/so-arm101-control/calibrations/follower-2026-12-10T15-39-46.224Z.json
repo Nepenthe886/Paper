@@ -1,0 +1,64 @@
+{
+  "format": "soarm101-gesture-calibration",
+  "version": 1,
+  "createdAt": "2026-12-10T15:39:46.224Z",
+  "mock": false,
+  "role": "follower",
+  "joints": [
+    {
+      "servoId": 1,
+      "name": "shoulder_pan",
+      "label": "肩部旋转",
+      "reportedRef": 2066,
+      "oldCorrection": -1579,
+      "newCorrection": -1561,
+      "verified": true
+    },
+    {
+      "servoId": 2,
+      "name": "shoulder_lift",
+      "label": "肩部抬升",
+      "reportedRef": 2024,
+      "oldCorrection": 1841,
+      "newCorrection": 1817,
+      "verified": true
+    },
+    {
+      "servoId": 3,
+      "name": "elbow_flex",
+      "label": "肘部弯曲",
+      "reportedRef": 2044,
+      "oldCorrection": 2041,
+      "newCorrection": 2037,
+      "verified": true
+    },
+    {
+      "servoId": 4,
+      "name": "wrist_flex",
+      "label": "腕部俯仰",
+      "reportedRef": 2060,
+      "oldCorrection": 1098,
+      "newCorrection": 1110,
+      "verified": true
+    },
+    {
+      "servoId": 5,
+      "name": "wrist_roll",
+      "label": "腕部旋转",
+      "reportedRef": 2025,
+      "oldCorrection": -397,
+      "newCorrection": -420,
+      "verified": true
+    },
+    {
+      "servoId": 6,
+      "name": "gripper",
+      "label": "夹爪",
+      "reportedRef": 2057,
+      "oldCorrection": 1935,
+      "newCorrection": 1944,
+      "verified": true
+    }
+  ],
+  "note": "positionCorrection 已写入舵机 EEPROM；参考零位时应回报 2048"
+}

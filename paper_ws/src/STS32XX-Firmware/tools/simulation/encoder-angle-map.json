@@ -1,0 +1,68 @@
+{
+  "version": 2,
+  "model": "so102",
+  "note": "M1\u2013M4 calibrated; wrist roll and jaws remain fixed visual placeholders.",
+  "joints": {
+    "1": {
+      "joint": "base_to_link1",
+      "referenceCount": 2048,
+      "referenceRadians": 0.0,
+      "radiansPerCount": 0.0015339807878856412
+    },
+    "2": {
+      "joint": "link1_to_link2",
+      "referenceCount": 2048,
+      "referenceRadians": -0.05235987755982989,
+      "radiansPerCount": -0.0015339807878856412
+    },
+    "3": {
+      "joint": "link2_to_link3",
+      "referenceCount": 2048,
+      "referenceRadians": 0.017453292519943295,
+      "radiansPerCount": -0.0015339807878856412
+    },
+    "4": {
+      "joint": "link3_to_link4",
+      "referenceCount": 2048,
+      "referenceRadians": 0.017453292519943295,
+      "radiansPerCount": 0.0015339807878856412
+    }
+  },
+  "fixedJoints": {
+    "link4_to_link5": 0,
+    "clamp1": 0.016,
+    "clamp2": -0.016
+  },
+  "encoderCalibration": {
+    "1": {
+      "positionCorrection": -1082,
+      "resolution": 1,
+      "reverse": false
+    },
+    "2": {
+      "positionCorrection": 1113,
+      "resolution": 1,
+      "reverse": false
+    },
+    "3": {
+      "positionCorrection": 489,
+      "resolution": 1,
+      "reverse": false
+    },
+    "4": {
+      "positionCorrection": -534,
+      "resolution": 1,
+      "reverse": false
+    },
+    "5": {
+      "positionCorrection": -619,
+      "resolution": 1,
+      "reverse": false
+    },
+    "6": {
+      "positionCorrection": 1586,
+      "resolution": 1,
+      "reverse": false
+    }
+  }
+}

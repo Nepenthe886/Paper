@@ -1,0 +1,1327 @@
+#!/usr/bin/env node
+/**
+ * SO-ARM101 本地控制台 —— 后端
+ * 仅使用 Node 内置模块；串口驱动复用官方 STS32XX-Firmware/host/servo-driver。
+ *
+ * 用法:
+ *   node server/index.mjs                 # 真实硬件模式（需要已接好串口）
+ *   node server/index.mjs --mock          # 模拟模式（无硬件演示/开发）
+ *   node server/index.mjs --port 8231 --host 0.0.0.0
+ *
+ * 设计:
+ *  - REST 用于操作 (/api/...)
+ *  - SSE (/api/events) 推送状态、日志、任务进度
+ *  - 校准/烧录类危险操作复用官方 CLI（node tools/settings/cli.js ...），通过 stdin/stdout 代理
+ */
+import http from 'node:http'
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const APP_ROOT = path.resolve(__dirname, '..')
+const WEB_ROOT = path.join(APP_ROOT, 'web')
+const TOOLCHAIN = process.env.SOARM_TOOLCHAIN || path.resolve(APP_ROOT, '..', 'STS32XX-Firmware')
+const CONTROL_ROOT = path.resolve(APP_ROOT, '..', 'so-arm101-control')
+const BUS_LIB_PATH = path.join(CONTROL_ROOT, 'scripts', 'lib', 'bus.cjs')
+const CLI_PRELOAD = path.join(CONTROL_ROOT, 'scripts', 'lib', 'cli-preload.cjs')
+
+const argv = process.argv.slice(2)
+const flag = (name) => argv.includes(name)
+const opt = (name, dflt) => { const i = argv.indexOf(name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt }
+const BUILD = '2026-12-11-b'
+const MOCK = flag('--mock') || process.env.SOARM_MOCK === '1'
+// 安全模型：真实硬件默认只读；页面右上角「解锁运动」可在运行中临时开启校准/遥操作/写 EEPROM。
+// 兼容启动参数 --allow-motion（可选，一般用 UI 解锁即可）。
+let motionUnlocked = flag('--allow-motion') || process.env.SOARM_ALLOW_MOTION === '1'
+const motionAllowed = () => MOCK || motionUnlocked
+let PORT = Number(opt('--port', process.env.PORT || 8231))
+const EXPLICIT_PORT = argv.includes('--port') || Boolean(process.env.PORT)
+const HOST = opt('--host', process.env.HOST || '0.0.0.0')
+const BAUD = 1_000_000
+const STABLE = { leader: '/dev/soarm101-leader', follower: '/dev/soarm101-follower' }
+
+const logLines = []
+const LOG_DIR = path.join(APP_ROOT, 'logs')
+const logFilePath = () => path.join(LOG_DIR, `ui-${new Date().toISOString().slice(0, 10)}.log`)
+let logStream = null
+let logStreamDay = ''
+let fileLogDisabled = process.env.SOARM_NO_FILE_LOG === '1'
+function writeLogFile(line) {
+  if (fileLogDisabled) return
+  try {
+    const day = new Date().toISOString().slice(0, 10)
+    if (!logStream || logStreamDay !== day) {
+      fs.mkdirSync(LOG_DIR, { recursive: true })
+      if (logStream) { try { logStream.end() } catch {} }
+      logStream = fs.createWriteStream(logFilePath(), { flags: 'a' })
+      logStreamDay = day
+      logStream.on('error', (error) => {
+        fileLogDisabled = true
+        try { logStream.destroy() } catch {}
+        logStream = null
+        console.error('日志文件写入失败，已禁用文件日志（服务继续运行）: ' + error.message)
+      })
+    }
+    logStream.write(`${new Date().toISOString()} ${line}\n`)
+  } catch (error) {
+    fileLogDisabled = true
+    console.error('日志文件写入异常，已禁用文件日志（服务继续运行）: ' + error.message)
+  }
+}
+
+function log(line) {
+  const text = String(line)
+  for (const part of text.split(/\r?\n/)) {
+    if (!part.trim()) continue
+    logLines.push(`[${new Date().toLocaleTimeString('zh-CN', { hour12: false })}] ${part}`)
+  }
+  if (logLines.length > 2000) logLines.splice(0, logLines.length - 2000)
+  writeLogFile(text)
+  broadcast('log', { line: text })
+}
+
+/* ---------------- SSE ---------------- */
+const sseClients = new Set()
+function broadcast(event, data) {
+  const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`
+  for (const res of sseClients) { try { res.write(payload) } catch { sseClients.delete(res) } }
+}
+
+/* ---------------- 状态 ---------------- */
+const roles = {
+  leader:   { role: 'leader',   connected: false, port: null, driver: null, motors: [], error: null },
+  follower: { role: 'follower', connected: false, port: null, driver: null, motors: [], error: null },
+}
+const jobs = new Map()          // jobId -> job
+let teleop = { active: false, mode: null, jobId: null, startedAt: null }
+let mockTeleopInterval = null
+function publicJob(job) {
+  if (!job) return null
+  return { id: job.id, kind: job.kind, status: job.status, phase: job.phase, startedAt: job.startedAt, role: job.role, ids: job.ids, mockStep: job.mockStep }
+}
+let lastError = null
+
+function snapshot() {
+  return {
+    build: BUILD,
+    mock: MOCK,
+    motionAllowed: motionAllowed(),
+    readonly: !MOCK && !motionAllowed(),
+    unlockable: !MOCK,
+    toolchain: TOOLCHAIN,
+    toolchainOk: fs.existsSync(path.join(TOOLCHAIN, 'package.json')),
+    roles: {
+      leader: { connected: roles.leader.connected, port: roles.leader.port, motors: roles.leader.motors, error: roles.leader.error },
+      follower: { connected: roles.follower.connected, port: roles.follower.port, motors: roles.follower.motors, error: roles.follower.error },
+    },
+    teleop,
+    jobs: [...jobs.values()].map(publicJob),
+    lanUrls: lanUrls(),
+    lastError,
+  }
+}
+function lanUrls() {
+  const urls = []
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const ni of list || []) {
+      if (ni.family === 'IPv4' && !ni.internal) urls.push(`http://${ni.address}:${PORT}`)
+    }
+  }
+  return [`http://localhost:${PORT}`, ...urls]
+}
+
+/* ---------------- 驱动：真实 / 模拟 ---------------- */
+function loadDriverModule() {
+  const req = createRequire(path.join(TOOLCHAIN, 'package.json'))
+  try { return req('sts32xx-servo-driver') } catch { return req(path.join(TOOLCHAIN, 'host', 'servo-driver')) }
+}
+function loadBusLib() {
+  const req = createRequire(import.meta.url)
+  try { return req(BUS_LIB_PATH) } catch { return null }
+}
+
+const READ_KEYS = ['firmwareMajor', 'firmwareMinor', 'presentPosition', 'presentVoltage', 'presentTemperature', 'servoStatus', 'moving']
+
+class RealBus {
+  constructor(port) { this.port = port; this.servo = null; this.ids = [] }
+  async connect() {
+    // 官方驱动首次 discover 在本机 CH343 上会丢首帧：优先用我们的"预热+重试"助手
+    const lib = loadBusLib()
+    if (lib?.connectBus) {
+      const { servo, ids } = await lib.connectBus(this.port, { baudRate: BAUD, discovery: { expectedCount: 6 } })
+      this.servo = servo
+      this.ids = [...ids].sort((a, b) => a - b)
+      this.alarms = new Map()
+      this.firmware = await this._readFirmware()
+      return this.ids
+    }
+    const { StsServo } = loadDriverModule()
+    this.servo = new StsServo({ serial: { path: this.port, baudRate: BAUD } })
+    const found = await this.servo.connect()
+    this.ids = [...found.ids].sort((a, b) => a - b)
+    this.alarms = found.alarms || new Map()
+    this.firmware = await this._readFirmware()
+    return this.ids
+  }
+  async _readFirmware() {
+    if (!this.ids.length) return null
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const v = await busReadManyMap(this.servo, this.ids, ['firmwareMajor', 'firmwareMinor'], { timeoutMs: 400 })
+        const first = Object.values(v || {}).find(x => x && Number.isInteger(x.firmwareMajor))
+        if (first && Number.isInteger(first.firmwareMajor)) return { major: first.firmwareMajor, minor: first.firmwareMinor }
+      } catch {}
+      await new Promise(r => setTimeout(r, 120))
+    }
+    return null
+  }
+  async read() {
+    const out = []
+    for (const id of this.ids) {
+      try {
+        let v
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try { v = await this.servo.bus.read(id, READ_KEYS, { timeoutMs: 120 }); break } catch (e) { if (attempt === 2) throw e }
+        }
+        out.push({ id, ...v, voltage: (v.presentVoltage / 10).toFixed(1) })
+      } catch (e) { out.push({ id, error: e.message }) }
+    }
+    return out
+  }
+  async estop() {
+    const { StsServo } = loadDriverModule()
+    void StsServo
+    for (const id of this.ids) {
+      try { await this.servo.bus.write(id, { torqueEnable: 0 }) } catch (e) { log(`急停: ID ${id} 写力矩失败: ${e.message}`) }
+    }
+  }
+  async close() { try { await this.servo.close() } catch {} }
+}
+
+class MockBus {
+  constructor(port) { this.port = port; this.ids = [1, 2, 3, 4, 5, 6]; this.pos = {}; this.target = {}; this.teleopPhase = 0 }
+  async connect() {
+    for (const id of this.ids) { this.pos[id] = 2048; this.target[id] = 2048 }
+    return this.ids
+  }
+  async read() {
+    // 简单一阶趋近，模拟真实运动
+    for (const id of this.ids) {
+      const t = this.target[id] ?? this.pos[id]
+      this.pos[id] = Math.round(this.pos[id] + (t - this.pos[id]) * 0.25)
+    }
+    const isLeader = this.port.includes('leader')
+    if (teleop.active && isLeader) {
+      this.teleopPhase += 0.08
+      const wave = Math.round(Math.sin(this.teleopPhase) * 400)
+      this.ids.forEach((id, i) => { this.pos[id] = 2048 + Math.round(wave * (1 - i * 0.12)) })
+      const follower = roles.follower.driver
+      if (follower && follower.setMockTargets) follower.setMockTargets(this.pos)
+    }
+    return this.ids.map(id => ({
+      id, presentPosition: this.pos[id], presentVoltage: 120, presentTemperature: 33,
+      servoStatus: 0, firmwareMajor: 9, firmwareMinor: 0, moving: this.target[id] !== this.pos[id] ? 1 : 0,
+      voltage: '12.0',
+    }))
+  }
+  setMockTargets(pos) { for (const [k, v] of Object.entries(pos)) this.target[k] = v }
+  async estop() { for (const id of this.ids) this.target[id] = this.pos[id]; log('【模拟】已断力矩（急停）') }
+  async close() {}
+}
+
+/* ---------------- 连接管理 ---------------- */
+let pollTimer = null
+let heartbeatTimer = null
+async function connectRole(role, port) {
+  const r = roles[role]; if (!r) throw new Error('未知角色: ' + role)
+  if (r.connected) await disconnectRole(role)
+  const bus = MOCK ? new MockBus(port) : new RealBus(port)
+  try {
+    const ids = await bus.connect()
+    r.connected = true; r.port = port; r.driver = bus; r.ids = ids; r.motors = []; r.error = null; r.firmware = bus.firmware || null
+    log(`[${role}] 已连接 ${port}，发现 ${ids.length} 个舵机${ids.length ? ': ' + ids.join(',') : '（检查供电/总线接线）'}${r.firmware ? `，固件 ${r.firmware.major}.${r.firmware.minor}` : ''}`)
+    r.motors = await bus.read().catch(() => [])
+    if (MOCK) {
+      // 模拟模式下自动给一点初始位置差异，便于看状态表
+      ids.forEach((id, i) => bus.setMockTargets({ [id]: 2048 + (i % 3) * 120 }))
+    }
+    broadcast('state', snapshot()); return ids
+  } catch (e) {
+    r.connected = false; r.driver = null; r.port = null; r.motors = []; r.error = e.message
+    log(`[${role}] 连接失败: ${e.message}`)
+    broadcast('state', snapshot()); throw e
+  }
+}
+async function disconnectRole(role) {
+  const r = roles[role]; if (!r || !r.connected) return
+  try { await r.driver.close() } catch {}
+  r.connected = false; r.driver = null; r.motors = []
+  log(`[${role}] 已断开`)
+  broadcast('state', snapshot())
+}
+let busQuiet = 0
+async function withBusQuiet(fn) { busQuiet++; try { return await fn() } finally { busQuiet-- } }
+
+function startPolling() {
+  if (pollTimer) return
+  if (heartbeatTimer) clearInterval(heartbeatTimer)
+  heartbeatTimer = setInterval(() => { try { broadcast('state', snapshot()) } catch {} }, 2000)
+  pollTimer = setInterval(async () => {
+    let changed = false
+    if (busQuiet > 0) return
+    for (const role of ['leader', 'follower']) {
+      const r = roles[role]
+      if (!r.connected || !r.driver) continue
+      try { r.motors = await r.driver.read(); changed = true } catch (e) { r.error = e.message }
+    }
+    if (changed) broadcast('state', snapshot())
+  }, 500)
+}
+
+/* ---------------- 端口枚举 ---------------- */
+async function listPorts() {
+  const known = new Set()
+  const rows = []
+  const add = (path, label, extra = {}) => {
+    if (!path || known.has(path)) return; known.add(path)
+    rows.push({ path, label: label || path, ...extra })
+  }
+  for (const [role, p] of Object.entries(STABLE)) {
+    if (MOCK || fs.existsSync(p)) add(p, `${role === 'leader' ? '主臂 leader' : '从臂 follower'} (${p})`, { stable: true, roleHint: role })
+  }
+  if (!MOCK) {
+    try {
+      const { SerialPort } = loadDriverModule()
+      const list = await SerialPort.list()
+      for (const p of list) {
+        if (!/ttyACM|ttyUSB/.test(p.path)) continue
+        const role = p.serialNumber === '5C93131397' ? 'follower' : p.serialNumber === '5CF7066707' ? 'leader' : undefined
+        add(p.path, `${p.path} ${p.serialNumber ? 'S/N ' + p.serialNumber : ''}`, { serialNumber: p.serialNumber, vendorId: p.vendorId, roleHint: role })
+      }
+    } catch (e) { log('串口枚举失败: ' + e.message) }
+  }
+  if (MOCK) { add('/dev/soarm101-follower', '从臂 follower (mock)', { mock: true }); add('/dev/soarm101-leader', '主臂 leader (mock)', { mock: true }) }
+  return rows
+}
+
+/* ---------------- 任务：备份 / 校准 / 遥操作 ---------------- */
+let jobSeq = 0
+function createJob(kind, extra = {}) {
+  const job = { id: `${kind}-${++jobSeq}`, kind, status: 'running', phase: extra.phase || 'start', startedAt: Date.now(), child: null, ...extra }
+  jobs.set(job.id, job)
+  broadcast('job', publicJob(job))
+  return job
+}
+function setPhase(job, phase, message) { job.phase = phase; broadcast('job', publicJob(job)); if (message) log(message) }
+function finishJob(job, status = 'done', message = null) {
+  job.status = status; if (message) log(message); broadcast('job', publicJob(job))
+  setTimeout(() => jobs.delete(job.id), 60_000)
+}
+
+function spawnToolchain(job, args, { onLine, autoFinish = true } = {}) {
+  const env = { ...process.env }
+  try { if (fs.existsSync(CLI_PRELOAD)) env.NODE_OPTIONS = [env.NODE_OPTIONS, `--require ${CLI_PRELOAD}`].filter(Boolean).join(' ') } catch {}
+  const child = spawn(process.execPath, args, { cwd: TOOLCHAIN, stdio: ['pipe', 'pipe', 'pipe'], env })
+  job.child = child
+  const emit = (buf) => {
+    const text = buf.toString()
+    for (const line of text.split(/\r?\n/)) {
+      if (!line.trim()) continue
+      log(`[${job.kind}] ${line}`)
+      if (onLine) onLine(line)
+    }
+  }
+  child.stdout.on('data', emit); child.stderr.on('data', emit)
+  child.on('exit', (code) => {
+    job.child = null
+    if (!autoFinish) return
+    if (job.status !== 'running') return
+    if (code === 0) finishJob(job, 'done', `[${job.kind}] 完成`)
+    else finishJob(job, 'error', `[${job.kind}] 退出码 ${code}`)
+  })
+  child.on('error', (e) => finishJob(job, 'error', `[${job.kind}] 启动失败: ${e.message}`))
+  return child
+}
+
+async function startBackup(role) {
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  const job = createJob('backup', { role })
+  try { fs.mkdirSync(path.join(TOOLCHAIN, 'tools/settings/backups', role), { recursive: true }) } catch {}
+  const ids = (r.motors || []).map(m => m.id)
+  if (!ids.length) throw new Error('总线上没有发现舵机，无法备份')
+  if (MOCK) {
+    log(`【模拟】开始备份 ${ids.length} 个舵机: ${ids.join(',')}`)
+    let i = 0
+    const t = setInterval(() => {
+      if (i >= ids.length) { clearInterval(t); finishJob(job, 'done', '【模拟】备份完成') ; return }
+      log(`【模拟】已备份 ID ${ids[i]}`); i++
+    }, 400)
+    return job
+  }
+  let idx = 0
+  const next = () => {
+    if (idx >= ids.length) { finishJob(job, 'done', `备份完成：${ids.length} 个舵机`); return }
+    const id = ids[idx++]
+    setPhase(job, `backup-${id}`)
+    spawnToolchain(job, ['tools/settings/cli.js', 'backup', '--port', r.port, '--id', String(id), '--file', `tools/settings/backups/${role}/servo-${id}.json`], {
+      autoFinish: false,
+    }).on('exit', (code) => {
+      if (job.status !== 'running') return
+      if (code === 0) next(); else finishJob(job, 'error', `备份 ID ${id} 失败（退出码 ${code}）`)
+    })
+  }
+  next()
+  return job
+}
+
+async function startCalibrate(role, ids) {
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面右上角「解锁运动」后再试。')
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  const job = createJob('calibrate', { role, ids: ids || [] })
+  const idList = ids && ids.length ? ids.join(',') : (r.motors || []).map(m => m.id).join(',')
+  if (MOCK) {
+    setPhase(job, 'reference', '【模拟】校准 步骤1/2：把各关节摆到可重复的参考位姿（SO-101 参考图），扶稳后点「确认/Enter」')
+    job.mockStep = 'reference'
+    return job
+  }
+  if (!idList) throw new Error('没有可校准的舵机 ID')
+  log(`开始校准：role=${role} port=${r.port} ids=${idList}`)
+  spawnToolchain(job, ['tools/settings/cli.js', 'calibrate', '--port', r.port, '--ids', idList, '--file', 'tools/settings/calibrations/arm.json'])
+  setPhase(job, 'step1')
+  return job
+}
+
+async function jobInput(jobId, text) {
+  const job = jobs.get(jobId)
+  if (!job) throw new Error('任务不存在')
+  if (MOCK) {
+    if (job.kind === 'calibrate') {
+      if (job.mockStep === 'reference') {
+        job.mockStep = 'limits'
+        setPhase(job, 'limits', '【模拟】已保存参考位姿（各关节=2048）。步骤2/2：逐个关节从一端缓慢扫到另一端，完成后点「确认/Enter」')
+      } else {
+        job.mockStep = 'done'
+        finishJob(job, 'done', '【模拟】校准完成：偏移+限位已保存（真实模式会写入舵机 EEPROM）')
+      }
+    }
+    return job
+  }
+  if (job.child && job.child.stdin.writable) { job.child.stdin.write((text ?? '') + '\n'); log(`[${job.kind}] > ${text ?? 'Enter'}`) }
+  return job
+}
+async function stopJob(jobId) {
+  const job = jobs.get(jobId); if (!job) return
+  job.status = 'cancelled'
+  if (job.child) { try { job.child.kill('SIGINT') } catch {} }
+  finishJob(job, 'cancelled', `[${job.kind}] 已取消`)
+}
+
+async function startTeleop() {
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面右上角「解锁运动」后再试。')
+  if (teleop.active) throw new Error('遥操作已在运行')
+  const L = roles.leader, F = roles.follower
+  if (!L.connected || !F.connected) throw new Error('需要 leader 和 follower 都已连接')
+  if (!MOCK) {
+    if (!F.firmware) { try { F.firmware = await F.driver._readFirmware() } catch {} }
+    if (!F.firmware) {
+      throw new Error('读取 follower 固件版本失败。官方遥操作要求 v9；你的机械臂大概率是原厂固件，请改用「Legacy 遥操作（原厂固件）」按钮。')
+    }
+    if (F.firmware.major !== 9) {
+      throw new Error(`官方主从遥操作要求 follower 固件为 v9 扩展固件（当前 ${F.firmware.major}.${F.firmware.minor}）。请使用「Legacy 遥操作（原厂固件）」按钮。`)
+    }
+  }
+  const job = createJob('teleop')
+  teleop = { active: true, mode: MOCK ? 'mock' : 'real', jobId: job.id, startedAt: Date.now() }
+  broadcast('state', snapshot())
+  if (MOCK) {
+    mockTeleopInterval = setInterval(() => { log('【模拟】主从遥操作运行中…（拖动主臂 → 从臂跟随）') }, 5000)
+    log('【模拟】遥操作已开始：主臂状态会映射到从臂')
+    return { job: publicJob(job), teleop }
+  }
+  // 关键：遥操作 CLI 需要独占串口，先断开本 UI 进程持有的串口连接
+  const ports = { leader: L.port || STABLE.leader, follower: F.port || STABLE.follower }
+  await disconnectRole('leader')
+  await disconnectRole('follower')
+  await new Promise(r => setTimeout(r, 350))
+  log('已释放串口，交给遥操作进程')
+  const cfg = {
+    leaderPort: ports.leader, followerPort: ports.follower, baudRate: BAUD, hz: 30, maxAgeMs: 100, acceleration: 1000, rampTimeMs: 50,
+    joints: [1, 2, 3, 4, 5, 6].map(id => ({ leaderId: id, followerId: id, mapping: 'angle', direction: 1 })),
+    profiles: Object.fromEntries([1, 2, 3, 4, 5, 6].map(id => [String(id), '../../host/arm-control/profile.example.json'])),
+  }
+  const cfgPath = path.join(TOOLCHAIN, 'tools/teleoperation/controller.local.json')
+  fs.writeFileSync(cfgPath, JSON.stringify(cfg, null, 2))
+  log(`已生成遥操作配置: ${cfgPath}`)
+  const child = spawnToolchain(job, ['tools/teleoperation/cli.js', 'tools/teleoperation/controller.local.json', '--run'], { autoFinish: false })
+  child.on('exit', async (code) => {
+    if (teleop.jobId !== job.id) return
+    teleop = { active: false, mode: null, jobId: null, startedAt: null }
+    finishJob(job, code === 0 ? 'done' : 'error', code === 0 ? '[teleop] 遥操作结束（从臂保持 hold）' : `[teleop] 退出码 ${code}（检查日志）`)
+    broadcast('state', snapshot())
+    log('遥操作进程已退出，2 秒后自动重连串口…')
+    await new Promise(r => setTimeout(r, 2000))
+    for (const role of ['leader', 'follower']) {
+      if (!roles[role].connected) {
+        try { await connectRole(role, ports[role]); log(`[${role}] 已自动重连 ${ports[role]}`) }
+        catch (e) { log(`[${role}] 自动重连失败: ${e.message}`) }
+      }
+    }
+  })
+  return { job, teleop }
+}
+async function stopTeleop() {
+  if (teleop.mode === 'legacy') { await legacyTeleopStop(false); return }
+  if (!teleop.active) return
+  const job = jobs.get(teleop.jobId)
+  if (mockTeleopInterval) { clearInterval(mockTeleopInterval); mockTeleopInterval = null }
+  if (job) { job.status = 'cancelled'; if (job.child) { try { job.child.kill('SIGINT') } catch {} } finishJob(job, 'cancelled', '遥操作已停止') }
+  teleop = { active: false, mode: null, jobId: null, startedAt: null }
+  log('遥操作已停止（从臂保持当前 hold 位置；如需完全断电请按急停）')
+  broadcast('state', snapshot())
+}
+
+
+/* ---------------- URDF 手势校准 ---------------- */
+const CAL_JOINTS = [
+  { servoId: 1, name: 'shoulder_pan',  label: '肩部旋转' },
+  { servoId: 2, name: 'shoulder_lift', label: '肩部抬升' },
+  { servoId: 3, name: 'elbow_flex',    label: '肘部弯曲' },
+  { servoId: 4, name: 'wrist_flex',    label: '腕部俯仰' },
+  { servoId: 5, name: 'wrist_roll',    label: '腕部旋转' },
+  { servoId: 6, name: 'gripper',       label: '夹爪' },
+]
+// 手势定义（URDF 弧度，均为易摆姿态；参考零位 = 行程中点）
+const CAL_GESTURES = [
+  {
+    id: 'ref',
+    name: '参考姿态（手臂水平、夹爪闭合）',
+    hint: '与照片一致：底座竖直，大臂和小臂水平伸直向前，腕部顺直，夹爪闭合',
+    angles: { shoulder_pan: 0, shoulder_lift: 1.3, elbow_flex: -1.25, wrist_flex: -0.05, wrist_roll: 0, gripper: -0.1745 },
+  },
+]
+const CAL_MIN_GESTURES = 1
+// 参考姿态/滑块数值统一使用 leader 的关节量程（夹爪 0=闭合）；follower 仅在 3D 渲染时换算
+function gestureAnglesFor(role) {
+  const base = { ...CAL_GESTURES[0].angles }
+  base.gripper = 0
+  return base
+}
+const calSessions = new Map()   // role -> { captures: Map, computed }
+function calSession(role) {
+  if (!calSessions.has(role)) calSessions.set(role, { captures: new Map(), computed: null })
+  return calSessions.get(role)
+}
+const wrap4096 = (v) => ((v % 4096) + 4096) % 4096
+const normalizeCorrection = (v) => { const w = wrap4096(v); return w > 2047 ? w - 4096 : w }
+
+async function calibrationCapture(role, gestureId) {
+  const gesture = CAL_GESTURES.find(g => g.id === gestureId)
+  if (!gesture) throw new Error('未知手势: ' + gestureId)
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  let positions = {}
+  if (MOCK) {
+    const dirs = { 1: 1, 2: 1, 3: 1, 4: 1, 5: -1, 6: 1 }
+    for (const j of CAL_JOINTS) {
+      positions[j.servoId] = Math.round(2048 + 651.9 * gestureAnglesFor(role)[j.name] * dirs[j.servoId] + (Math.random() - 0.5) * 2)
+    }
+  } else {
+    r.motors = await r.driver.read().catch(() => r.motors)
+    for (const m of r.motors) if (!m.error) positions[m.id] = m.presentPosition
+    if (!Object.keys(positions).length) throw new Error('未读到舵机位置，无法采集')
+  }
+  const session = calSession(role)
+  session.captures.set(gestureId, { angles: gesture.angles, positions, at: new Date().toISOString() })
+  session.computed = null
+  log(`[手势校准] ${role} 采集「${gesture.name}」: ` + Object.entries(positions).map(([id, p]) => `M${id}=${p}`).join(' '))
+  return { gestureId, positions, count: session.captures.size }
+}
+
+async function calibrationCompute(role) {
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  const session = calSession(role)
+  const gesture = CAL_GESTURES[0]
+  const ref = session.captures.get(gesture.id)
+  if (!ref) throw new Error(`请先采集「${gesture.name}」`)
+  const result = { role, gesture: gesture.id, joints: [] }
+  for (const joint of CAL_JOINTS) {
+    const id = joint.servoId
+    const reportedRef = ref.positions[id]
+    if (!Number.isInteger(reportedRef)) throw new Error(`M${id} 没有有效读数，请重新采集`)
+    let oldCorrection = 0
+    if (!MOCK) {
+      try {
+        const read = await r.driver.servo.bus.read(id, ['positionCorrection'], { timeoutMs: 250 })
+        oldCorrection = Number(read.positionCorrection)
+      } catch (error) {
+        throw new Error(`读取 M${id} 当前偏移失败: ${error.message}（可重试）`)
+      }
+    }
+    const newCorrection = normalizeCorrection(reportedRef + oldCorrection - 2048)
+    result.joints.push({ servoId: id, name: joint.name, label: joint.label, reportedRef, oldCorrection, newCorrection })
+  }
+  result.ready = true
+  session.computed = result
+  log(`[校准] 已计算 ${result.joints.length} 个电机的归零偏移（未写入）`)
+  return result
+}
+
+async function calibrationApply(role, confirm) {
+  if (confirm !== 'APPLY') throw new Error('写入需要 confirm="APPLY"')
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面右上角「解锁运动」后再写入。')
+  const computed = calSession(role).computed
+  if (!computed?.ready) throw new Error('请先点击「计算偏移」')
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  const job = createJob('calibrate-apply', { role })
+  log(`[手势校准] 开始写入 ${role} 的归零偏移（positionCorrection）…`)
+  try {
+    for (const j of computed.joints) {
+      if (MOCK) { log(`【模拟】M${j.servoId} ${j.label}: positionCorrection ${j.oldCorrection} → ${j.newCorrection}`); j.verified = true; continue }
+      await r.driver.servo.settings.save(j.servoId, { positionCorrection: j.newCorrection }, { verify: true })
+      const after = Number((await r.driver.servo.bus.read(j.servoId, ['positionCorrection'], { timeoutMs: 250 })).positionCorrection)
+      if (after !== j.newCorrection) throw new Error(`M${j.servoId} 写入校验失败：读回 ${after} ≠ ${j.newCorrection}`)
+      j.verified = true
+      log(`[手势校准] M${j.servoId} ${j.label}: ${j.oldCorrection} → ${j.newCorrection} ✓`)
+    }
+    const dir = path.join(CONTROL_ROOT, 'calibrations')
+    try {
+      fs.mkdirSync(dir, { recursive: true })
+      const file = path.join(dir, `${role}-${new Date().toISOString().replaceAll(':', '-')}.json`)
+      fs.writeFileSync(file, JSON.stringify({
+        format: 'soarm101-gesture-calibration', version: 1, createdAt: new Date().toISOString(),
+        mock: MOCK, role, gestures: computed.capturedGestures, joints: computed.joints,
+        note: 'positionCorrection 已写入舵机 EEPROM；参考零位时应回报 2048',
+      }, null, 2))
+      log(`[手势校准] 校准记录: ${file}`)
+    } catch (error) { log('[手势校准] 保存记录失败: ' + error.message) }
+    finishJob(job, 'done', '[手势校准] 完成：偏移已写入并校验（参考零位处应读回 2048）')
+    return { ok: true, job: publicJob(job), joints: computed.joints }
+  } catch (error) {
+    finishJob(job, 'error', '[手势校准] 写入失败: ' + error.message)
+    throw error
+  }
+}
+
+async function calibrationVerify(role) {
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  let positions = {}
+  if (MOCK) positions = Object.fromEntries(CAL_JOINTS.map(j => [j.servoId, 2048]))
+  else {
+    r.motors = await r.driver.read().catch(() => r.motors)
+    for (const m of r.motors) if (!m.error) positions[m.id] = m.presentPosition
+  }
+  const rows = CAL_JOINTS.map(j => ({ servoId: j.servoId, label: j.label, position: positions[j.servoId] ?? null,
+    delta: positions[j.servoId] == null ? null : positions[j.servoId] - 2048 }))
+  return { role, rows }
+}
+
+
+/* ---------------- 关节限位标定（软件限位：支持跨编码器零点） ---------------- */
+function softLimitsPath(role) { return path.join(CONTROL_ROOT, 'calibrations', `limits-${role}.json`) }
+function clipSoft(soft) {
+  if (!soft || !(soft.span >= 64)) return soft
+  const lower = soft.center - soft.span / 2
+  const upper = soft.center + soft.span / 2
+  if (lower >= 0 && upper < 4096) { soft.clipped = false; return soft }
+  const cl = Math.max(0, lower)
+  const cu = Math.min(4095, upper)
+  return { ...soft, center: (cl + cu) / 2, span: cu - cl, clipped: true, clipLoss: Math.round((upper - lower) - (cu - cl)) }
+}
+function loadSoftLimits(role) {
+  try {
+    const file = softLimitsPath(role)
+    if (!fs.existsSync(file)) return null
+    const doc = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const joints = (doc && doc.joints) || null
+    if (!joints) return null
+    const out = {}
+    for (const [id, v] of Object.entries(joints)) out[id] = clipSoft(v)
+    return out
+  } catch { return null }
+}
+function softSpan(role, joints, fallback) {
+  const soft = loadSoftLimits(role)
+  const spans = {}
+  for (const id of Object.keys(joints)) {
+    const s = soft?.[id]
+    spans[id] = s && s.span >= 64 ? s.span : fallback[id]
+  }
+  return spans
+}
+// 绕圈安全的软限位钳制：返回 0..4095
+function softClamp(lim, value, margin = 20) {
+  if (!lim || !(lim.span >= 64)) return wrap4096(value)
+  const d = wrap4096(value - lim.center + 2048) - 2048
+  const half = Math.max(1, lim.span / 2 - margin)
+  const cd = Math.max(-half, Math.min(half, d))
+  return wrap4096(lim.center + cd)
+}
+function softDistanceFromCenter(lim, value) {
+  if (!lim) return 0
+  return Math.abs(wrap4096(value - lim.center + 2048) - 2048)
+}
+
+async function busReadManyMap(servo, ids, keys, options = {}) {
+  const result = await servo.bus.readMany(ids, keys, options)
+  const values = result?.values instanceof Map ? Object.fromEntries(result.values) : (result?.values || {})
+  if (result?.missingIds?.length) values._missingIds = result.missingIds
+  return values
+}
+
+const LIMIT_MARGIN = 10
+const LIMIT_MIN_TRAVEL = 64
+const limitSessions = new Map()
+
+function limitSession(role) { return limitSessions.get(role) || null }
+
+async function readReportedPositions(r) {
+  const motors = await r.driver.read()
+  const out = {}
+  for (const m of motors) if (!m.error && Number.isInteger(m.presentPosition)) out[m.id] = m.presentPosition
+  return out
+}
+
+async function limitsStart(role) {
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  if (limitSessions.get(role)?.timer) clearInterval(limitSessions.get(role).timer)
+  const positions = MOCK
+    ? Object.fromEntries(r.ids.map(id => [id, 2048]))
+    : await readReportedPositions(r)
+  const ids = r.ids.filter(id => Number.isInteger(positions[id]))
+  if (!ids.length) throw new Error('未读到有效位置')
+  const ranges = {}
+  for (const id of ids) ranges[id] = { min: positions[id], max: positions[id], prev: positions[id], current: positions[id], window: [positions[id]] }
+  const session = { role, ids, ranges, samples: MOCK ? 10 : 0, timer: null, startedAt: Date.now(), lastError: null }
+  if (MOCK) {
+    const mockRanges = { 1: [736, 3481], 2: [1858, 4232], 3: [-164, 2040], 4: [1939, 4205], 5: [138, 3976], 6: [2054, 3498] }
+    for (const id of ids) { ranges[id].min = mockRanges[id][0]; ranges[id].max = mockRanges[id][1]; ranges[id].current = ranges[id].max }
+  } else {
+    session.timer = setInterval(async () => {
+      try {
+        const pos = await readReportedPositions(roles[role])
+        for (const id of session.ids) {
+          const p = pos[id]
+          if (!Number.isInteger(p)) continue
+          const range = session.ranges[id]
+          const step = wrap4096(p - range.prev + 2048) - 2048
+          range.current += step
+          range.prev = p
+          range.window.push(range.current)
+          if (range.window.length > 3) range.window.shift()
+          if (range.window.length === 3) {
+            const confirmed = [...range.window].sort((a, b) => a - b)[1]
+            range.min = Math.min(range.min, confirmed)
+            range.max = Math.max(range.max, confirmed)
+          }
+        }
+        session.samples++
+      } catch (error) { session.lastError = error.message }
+    }, 120)
+  }
+  limitSessions.set(role, session)
+  log(`[限位] 开始记录 ${role} 的关节行程；请先释放力矩，再缓慢把每个关节从一端扫到另一端`)
+  return { role, ids, mock: MOCK }
+}
+
+function limitsStatus(role) {
+  const session = limitSession(role)
+  if (!session) return { hasSession: false, rows: [], samples: 0 }
+  const rows = session.ids.map(id => {
+    const g = session.ranges[id]
+    return { id, current: Math.round(g.current), min: Math.round(g.min), max: Math.round(g.max), span: Math.round(g.max - g.min) }
+  })
+  return { hasSession: true, recording: Boolean(session.timer) && !MOCK, mock: MOCK, samples: session.samples, rows, lastError: session.lastError }
+}
+
+function limitsPreview(role) {
+  const session = limitSession(role)
+  if (!session) throw new Error('还没有开始记录限位')
+  if (session.timer) { clearInterval(session.timer); session.timer = null }
+  if (session.samples < (MOCK ? 1 : 10)) throw new Error(`采样不足（${session.samples}/10），请把每个关节缓慢扫完整`)
+  const rows = session.ids.map(id => {
+    const g = session.ranges[id]
+    const min = Math.round(g.min), max = Math.round(g.max), span = max - min
+    const crossing = min < 0 || max >= 4096
+    let issue = null
+    if (span < LIMIT_MIN_TRAVEL) issue = `行程太小（${span}/${LIMIT_MIN_TRAVEL}），请重新扫一遍`
+    else if (span >= 4096) issue = '行程异常（≥4096）'
+    // 跨圈行程无法写入 EEPROM：裁剪到 0..4095 内最大不跨圈区间（最多损失约 10°）
+    const cl = Math.max(0, min)
+    const cu = Math.min(4095, max)
+    const cspan = cu - cl
+    const center = Math.round((cl + cu) / 2)
+    const clipped = crossing
+    const eepromWritable = cspan >= LIMIT_MIN_TRAVEL && span < 4096
+    return { id, label: CAL_JOINTS.find(j => j.servoId === id)?.label || ('M' + id),
+      measuredMin: min, measuredMax: max, span, center, crossing, clipped, spanAfterClip: cspan,
+      minAngleLimit: eepromWritable ? cl + LIMIT_MARGIN : null,
+      maxAngleLimit: eepromWritable ? cu - LIMIT_MARGIN : null,
+      eepromWritable, issue }
+  })
+  const problems = rows.filter(r => r.issue)
+  if (problems.length) throw new Error(problems.map(r => `M${r.id}: ${r.issue}`).join('；'))
+  return { role, rows, ready: true }
+}
+
+async function limitsApply(role, confirm) {
+  if (confirm !== 'APPLY') throw new Error('写入需要 confirm="APPLY"')
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面右上角「解锁运动」后再写入。')
+  const plan = limitsPreview(role)
+  const r = roles[role]
+  const written = []
+  const soft = {}
+  for (const row of plan.rows) {
+    soft[row.id] = row.clipped
+      ? { center: row.center, span: row.spanAfterClip, measuredMin: row.minAngleLimit - LIMIT_MARGIN, measuredMax: row.maxAngleLimit + LIMIT_MARGIN, margin: LEGACY.margin, crossing: false, clippedFrom: { min: row.measuredMin, max: row.measuredMax } }
+      : { center: row.center, span: row.span, measuredMin: row.measuredMin, measuredMax: row.measuredMax, margin: LEGACY.margin, crossing: false }
+    if (row.eepromWritable && !MOCK) {
+      await r.driver.servo.settings.save(row.id, { minAngleLimit: row.minAngleLimit, maxAngleLimit: row.maxAngleLimit }, { verify: true })
+      soft[row.id].eeprom = { minAngleLimit: row.minAngleLimit, maxAngleLimit: row.maxAngleLimit }
+      log(`[限位] M${row.id} (${row.label}): EEPROM ${row.minAngleLimit}–${row.maxAngleLimit}${row.clipped ? '（跨圈已裁剪）' : ''} ✓`)
+    } else if (MOCK) {
+      log(`【模拟】M${row.id} 限位 center=${row.center} span=${row.spanAfterClip ?? row.span}${row.clipped ? '（已裁剪）' : ''}`)
+    } else {
+      log(`[限位] M${row.id} (${row.label}): 跳过 EEPROM（center=${row.center} span=${row.span}）`)
+    }
+    written.push(row)
+  }
+  try {
+    const dir = path.join(CONTROL_ROOT, 'calibrations')
+    fs.mkdirSync(dir, { recursive: true })
+    fs.writeFileSync(softLimitsPath(role), JSON.stringify({ format: 'soarm101-soft-limits', version: 1, createdAt: new Date().toISOString(), role, mock: MOCK, joints: soft }, null, 2))
+    log(`[限位] 软件限位已保存: ${softLimitsPath(role)}（Legacy 遥操作会优先使用）`)
+  } catch (error) { log('[限位] 保存软件限位失败: ' + error.message) }
+  try {
+    const dir = path.join(CONTROL_ROOT, 'calibrations')
+    fs.mkdirSync(dir, { recursive: true })
+    const file = path.join(dir, `limits-${role}-${new Date().toISOString().replaceAll(':', '-')}.json`)
+    fs.writeFileSync(file, JSON.stringify({ format: 'soarm101-limits-calibration', version: 1, createdAt: new Date().toISOString(), role, mock: MOCK, rows: written }, null, 2))
+    log(`[限位] 记录: ${file}`)
+  } catch (error) { log('[限位] 保存记录失败: ' + error.message) }
+  return { ok: true, rows: written }
+}
+
+function limitsReset(role) {
+  const session = limitSession(role)
+  if (session?.timer) clearInterval(session.timer)
+  limitSessions.delete(role)
+  return { ok: true }
+}
+
+async function releaseTorque(role) { return withBusQuiet(() => releaseTorqueInner(role)) }
+async function releaseTorqueInner(role) {
+  if (role === 'both') {
+    const results = {}
+    for (const name of ['leader', 'follower']) results[name] = await releaseTorque(name)
+    return { ok: true, both: results }
+  }
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  if (MOCK) { log(`【模拟】已释放 ${role} 力矩`); return { ok: true } }
+  for (const id of r.ids) {
+    await r.driver.servo.bus.write(id, { torqueEnable: 0 }, { timeoutMs: 250 })
+  }
+  const verify = await busReadManyMap(r.driver.servo, r.ids, ['torqueEnable'], { timeoutMs: 250 }).catch(() => null)
+  const still = verify ? Object.entries(verify).filter(([id, v]) => id !== '_missingIds' && v.torqueEnable !== 0).map(([id]) => id) : []
+  log(`[${role}] 已释放力矩${still.length ? '，但 M' + still.join(',') + ' 仍未关闭' : ''}`)
+  return { ok: true, stillOn: still }
+}
+
+async function restoreTorque(role) { return withBusQuiet(() => restoreTorqueInner(role)) }
+async function restoreTorqueInner(role) {
+  if (role === 'both') {
+    const results = {}
+    for (const name of ['leader', 'follower']) results[name] = await restoreTorque(name)
+    return { ok: true, both: results }
+  }
+  const r = roles[role]
+  if (!r.connected) throw new Error(`${role} 未连接`)
+  if (MOCK) { log(`【模拟】已恢复 ${role} 力矩`); return { ok: true } }
+  const bus = r.driver.servo.bus
+  const softLimits = loadSoftLimits(role)
+  const pos = await busReadManyMap(r.driver.servo, r.ids, ['presentPosition', 'servoStatus'], { timeoutMs: 250 })
+  const settings = {}
+  for (const id of r.ids) {
+    settings[id] = await bus.read(id, ['minAngleLimit', 'maxAngleLimit', 'positionCorrection',
+      'acceleration', 'goalVelocity', 'motionRateScale', 'maximumAcceleration', 'configurationFlags'], { timeoutMs: 250 })
+    const p = pos[id]?.presentPosition
+    if (!Number.isInteger(p)) throw new Error(`M${id} 读不到当前位置，无法安全恢复力矩`)
+    const soft = softLimits?.[id]
+    if (soft) {
+      const dist = softDistanceFromCenter(soft, p)
+      if (dist > soft.span / 2 + 200) throw new Error(`M${id} 当前位置 ${p} 超出已记录行程（中心 ${soft.center} 半程 ${Math.round(soft.span / 2)}）太多，请先摆回行程内再恢复力矩`)
+    } else {
+      const lo = settings[id].minAngleLimit, hi = settings[id].maxAngleLimit
+      const out = p < lo - 10 ? (lo - 10 - p) : p > hi + 10 ? (p - (hi + 10)) : 0
+      if (out > 200) throw new Error(`M${id} 当前位置 ${p} 超出限位 ${lo}–${hi} 太多，请先摆回限位内再恢复力矩`)
+      if (out > 0) log(`[${role}] M${id} 当前略微越限 ${out} 计数，恢复时目标会夹到限位内`)
+    }
+  }
+  // 逐电机：断力矩 → 读当前位置 → 目标=当前位置 → 使能（避免恢复瞬间跳变）
+  for (const id of r.ids) {
+    await bus.write(id, { torqueEnable: 0 }, { timeoutMs: 250 })
+    const cur = await bus.read(id, ['presentPosition'], { timeoutMs: 250 })
+    const soft = softLimits?.[id]
+    const hold = soft ? softClamp(soft, cur.presentPosition) : Math.max(settings[id].minAngleLimit + 10, Math.min(settings[id].maxAngleLimit - 10, cur.presentPosition))
+    await bus.write(id, legacyMotionValues(settings[id], Math.round(hold), 300, 500), { timeoutMs: 250 })
+    let enabled = false
+    for (let attempt = 0; attempt < 3 && !enabled; attempt++) {
+      try { await bus.write(id, { torqueEnable: 1 }, { timeoutMs: 250 }) } catch {}
+      await new Promise(resolve => setTimeout(resolve, 70))
+      try { enabled = (await bus.read(id, ['torqueEnable'], { timeoutMs: 250 })).torqueEnable === 1 } catch {}
+    }
+  }
+  await new Promise(resolve => setTimeout(resolve, 100))
+  const health = await busReadManyMap(r.driver.servo, r.ids, ['torqueEnable', 'servoStatus'], { timeoutMs: 250 }).catch(() => null)
+  if (health) {
+    const bad = Object.entries(health).filter(([id, v]) => id !== '_missingIds' && (v.torqueEnable !== 1 || v.servoStatus !== 0))
+      .map(([id, v]) => `M${id}(torque=${v.torqueEnable},status=${v.servoStatus})`)
+    if (bad.length) {
+      const badIds = bad.map(x => Number(String(x).match(/M(\d+)/)?.[1])).filter(Boolean)
+      for (const id of badIds) { try { await bus.write(id, { torqueEnable: 1 }, { timeoutMs: 250 }) } catch {} }
+      await new Promise(resolve => setTimeout(resolve, 150))
+      const retry = await busReadManyMap(r.driver.servo, r.ids, ['torqueEnable', 'servoStatus'], { timeoutMs: 250 }).catch(() => null)
+      const still = retry ? Object.entries(retry).filter(([id, v]) => id !== '_missingIds' && (v.torqueEnable !== 1 || v.servoStatus !== 0)) : []
+      if (still.length) {
+        await bus.syncWrite(r.ids.map(id => ({ id, values: { torqueEnable: 0 } })), { timeoutMs: 250 }).catch(() => {})
+        throw new Error('恢复力矩后检查异常，已再次断电：' + still.map(([id, v]) => `M${id}(torque=${v.torqueEnable},status=${v.servoStatus})`).join(' '))
+      }
+    }
+  }
+  log(`[${role}] 已恢复力矩（目标已锁定为当前位置）`)
+  return { ok: true }
+}
+
+/* ---------------- legacy 主从遥操作（原厂固件） ---------------- */
+const LEGACY = { speed: 900, accel: 1000, hz: 25, margin: 20 }
+let legacyTeleop = null
+
+function legacyMotionValues(settings, position, speed, acceleration) {
+  const scale = settings.configurationFlags & 4 ? 1 : (settings.motionRateScale || 1)
+  return {
+    acceleration: Math.min(Math.round(acceleration / 100), settings.maximumAcceleration || 254),
+    targetPosition: Math.round(position),
+    goalPWM: 0,
+    goalVelocity: Math.max(1, Math.floor(speed / scale)),
+  }
+}
+
+async function legacyTeleopStart() {
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面右上角「解锁运动」后再试。')
+  if (teleop.active) throw new Error('遥操作已在运行')
+  const L = roles.leader, F = roles.follower
+  if (!L.connected || !F.connected) throw new Error('需要 leader 和 follower 都已连接')
+  if (MOCK) return startTeleop()
+  if (F.firmware?.major === 9) throw new Error('follower 已是 v9 固件，请使用官方遥操作按钮')
+  const fset = {}, lset = {}
+  for (const id of F.ids) fset[id] = await F.driver.servo.bus.read(id,
+    ['minAngleLimit', 'maxAngleLimit', 'positionCorrection', 'presentPosition',
+      'acceleration', 'goalVelocity', 'motionRateScale', 'maximumAcceleration', 'configurationFlags'], { timeoutMs: 250 })
+  for (const id of L.ids) lset[id] = await L.driver.servo.bus.read(id,
+    ['minAngleLimit', 'maxAngleLimit', 'torqueEnable', 'presentPosition'], { timeoutMs: 250 })
+  for (const id of L.ids) if (lset[id].torqueEnable !== 0) throw new Error(`leader M${id} 力矩未关闭：请先在「关节限位」页释放 leader 力矩，或按急停`)
+  const softF = loadSoftLimits('follower')
+  const softL = loadSoftLimits('leader')
+  for (const id of F.ids) {
+    const soft = softF?.[id]
+    const span = soft && soft.span >= LIMIT_MIN_TRAVEL ? soft.span : (fset[id].maxAngleLimit - fset[id].minAngleLimit)
+    if (span < LIMIT_MIN_TRAVEL) throw new Error(`follower M${id} 位置限位无效（还没做「关节限位」），请先完成限位标定`)
+    if (!soft) {
+      const p = fset[id].presentPosition
+      if (!(p >= fset[id].minAngleLimit - 10 && p <= fset[id].maxAngleLimit + 10)) throw new Error(`follower M${id} 当前位置 ${p} 超出已保存限位 ${fset[id].minAngleLimit}–${fset[id].maxAngleLimit}，请重做限位标定或把关节摆回限位内`)
+    }
+  }
+  // 准备 follower：逐电机"断力矩 → 读当前位置 → 目标锁当前位置 → 使能"（避免姿态过时导致启动跳变）
+  const fsetup = F.driver.servo.bus
+  for (const id of F.ids) {
+    await fsetup.write(id, { torqueEnable: 0 }, { timeoutMs: 250 })
+    const cur = await fsetup.read(id, ['presentPosition'], { timeoutMs: 250 })
+    const fMin = fset[id].minAngleLimit, fMax = fset[id].maxAngleLimit
+    const soft = softF?.[id]
+    const hold = soft ? softClamp(soft, cur.presentPosition) : Math.max(fMin + LEGACY.margin, Math.min(fMax - LEGACY.margin, cur.presentPosition))
+    // targetPosition 与 presentPosition 同一坐标系（已含校正），不需要再加 positionCorrection
+    const raw = Math.max(0, Math.min(4095, Math.round(hold)))
+    await fsetup.write(id, legacyMotionValues(fset[id], raw, 1, 1), { timeoutMs: 250 })
+    await fsetup.write(id, { torqueEnable: 1 }, { timeoutMs: 250 })
+    await new Promise(r => setTimeout(r, 80))
+  }
+  await new Promise(r => setTimeout(r, 150))
+  const health = await busReadManyMap(F.driver.servo, F.ids, ['torqueEnable', 'servoStatus'], { timeoutMs: 250 }).catch(() => null)
+  if (health) {
+    const bad = Object.entries(health).filter(([id, v]) => id !== '_missingIds' && (v.torqueEnable !== 1 || v.servoStatus !== 0)).map(([id, v]) => `M${id}(torque=${v.torqueEnable},status=${v.servoStatus})`)
+    if (bad.length) {
+      await F.driver.servo.bus.syncWrite(F.ids.map(id => ({ id, values: { torqueEnable: 0 } })), { timeoutMs: 250 }).catch(() => {})
+      throw new Error('从臂使能异常，已断电：' + bad.join(' '))
+    }
+  }
+  const map = {}
+  for (const id of F.ids) {
+    const fMin = fset[id].minAngleLimit, fMax = fset[id].maxAngleLimit
+    const lMin = lset[id].minAngleLimit, lMax = lset[id].maxAngleLimit
+    const soft = softF?.[id] || null
+    const target0 = soft ? softClamp(soft, fset[id].presentPosition) : Math.max(fMin + LEGACY.margin, Math.min(fMax - LEGACY.margin, fset[id].presentPosition))
+    const fSpan = soft && soft.span >= 64 ? soft.span : (fMax - fMin)
+    const lSpan = (softL?.[id] && softL[id].span >= 64) ? softL[id].span : (lMax - lMin)
+    map[id] = {
+      fMin, fMax, lMin, lMax, soft,
+      l0: lset[id].presentPosition,        // 启动时主臂位姿（离合基准）
+      f0: fset[id].presentPosition,        // 启动时从臂位姿
+      target0,                             // 从臂保持位（启动瞬间不动作）
+      // 夹爪按行程比例映射，其余关节 1:1 位移
+      ratio: id === 6 ? fSpan / Math.max(1, lSpan) : 1,
+      corr: fset[id].positionCorrection,
+    }
+  }
+  // 启动前重新采样两臂当前位姿作为离合基准（setup 期间机械臂可能移动/下沉）
+  const mapFresh = {}
+  const freshF = await busReadManyMap(F.driver.servo, F.ids, ['presentPosition'], { timeoutMs: 250 })
+  const freshL = await busReadManyMap(L.driver.servo, L.ids, ['presentPosition'], { timeoutMs: 250 })
+  for (const id of F.ids) {
+    mapFresh[id] = { ...map[id], l0: freshL[id]?.presentPosition ?? map[id].l0, f0: freshF[id]?.presentPosition ?? map[id].f0 }
+  }
+  teleop = { active: true, mode: 'legacy', jobId: null, startedAt: Date.now() }
+  const startTarget = {}
+  for (const id of F.ids) startTarget[id] = freshF[id]?.presentPosition ?? mapFresh[id].f0
+  legacyTeleop = { fset, map: mapFresh, timer: null, prevL: {}, prevTarget: startTarget, frames: 0, startedAt: Date.now(), lastClampLog: 0 }
+  log('[遥操作] 启动基线 leader=' + JSON.stringify(L.ids.map(id => mapFresh[id].l0)) + ' follower=' + JSON.stringify(L.ids.map(id => mapFresh[id].f0)))
+  log('[遥操作] 映射模式=absolute（从臂将平滑对齐到主臂姿态），follower 软限位=' + JSON.stringify(F.ids.map(id => [mapFresh[id].fMin, mapFresh[id].fMax])))
+  broadcast('state', snapshot())
+  log('Legacy 主从遥操作已启动（原厂固件，绝对映射）：从臂会平滑对齐到主臂当前姿态，之后实时镜像；限速 + 软限位兜底；按「急停」立即断电')
+  const tick = async () => {
+    if (!legacyTeleop) return
+    try {
+      const lp = await busReadManyMap(L.driver.servo, L.ids, ['presentPosition'], { timeoutMs: 200 })
+      const entries = []
+      const prev = legacyTeleop.prevL || {}
+      const prevTarget = legacyTeleop.prevTarget || {}
+      const clampedIds = []
+      const MAX_SLEW = 45   // 每帧最多移动计数（25Hz ≈ 1100 计数/秒），平滑对齐与镜像
+      for (const id of F.ids) {
+        const leaderPos = lp[id]?.presentPosition
+        if (!Number.isInteger(leaderPos)) continue
+        const m = map[id]
+        if (!Number.isFinite(prevTarget[id])) prevTarget[id] = m.f0
+        // 绝对映射：从臂目标 = 主臂当前姿态；夹爪按两臂行程比例换算
+        let desired
+        if (id === 6) {
+          const lsoft = softL?.[id]
+          const lCenter = lsoft ? lsoft.center : (m.lMin + m.lMax) / 2
+          const lSpan = (lsoft && lsoft.span >= 64) ? lsoft.span : (m.lMax - m.lMin)
+          const fCenter = m.soft ? m.soft.center : (m.fMin + m.fMax) / 2
+          const fSpan = (m.soft && m.soft.span >= 64) ? m.soft.span : (m.fMax - m.fMin)
+          desired = fCenter + ((wrap4096(leaderPos - lCenter + 2048) - 2048) / Math.max(1, lSpan)) * fSpan
+        } else {
+          desired = leaderPos
+        }
+        // 软限位兜底（裁剪后的区间不跨 0/4096，固件与软件一致）
+        if (m.soft) {
+          const clamped = softClamp(m.soft, desired)
+          if (Math.abs(wrap4096(desired - clamped + 2048) - 2048) > 2) clampedIds.push(id)
+          desired = clamped
+        } else {
+          const before = desired
+          desired = Math.max(m.fMin + LEGACY.margin, Math.min(m.fMax - LEGACY.margin, desired))
+          if (Math.abs(desired - before) > 2) clampedIds.push(id)
+        }
+        // 限速平滑
+        const delta = wrap4096(desired - prevTarget[id] + 2048) - 2048
+        const applied = Math.abs(delta) > MAX_SLEW ? Math.sign(delta) * MAX_SLEW : delta
+        const next = wrap4096(prevTarget[id] + applied)
+        prevTarget[id] = next
+        entries.push({ id, values: legacyMotionValues(fset[id], Math.round(next), LEGACY.speed, LEGACY.accel) })
+      }
+      if (clampedIds.length && Date.now() - (legacyTeleop.lastClampLog || 0) > 2000) {
+        legacyTeleop.lastClampLog = Date.now()
+        log('[遥操作] 目标到达限位被夹紧: M' + [...new Set(clampedIds)].join(','))
+      }
+      legacyTeleop.prevL = prev
+      legacyTeleop.prevTarget = prevTarget
+      if (clampedIds.length && Date.now() - (legacyTeleop.lastClampLog || 0) > 2000) {
+        legacyTeleop.lastClampLog = Date.now()
+        log('[遥操作] 目标到达限位被夹紧: M' + [...new Set(clampedIds)].join(','))
+      }
+      legacyTeleop.prevL = prev
+      legacyTeleop.frames++
+      if (legacyTeleop.frames % 50 === 0) {
+        const fNow = await busReadManyMap(F.driver.servo, F.ids, ['presentPosition', 'servoStatus'], { timeoutMs: 200 }).catch(() => ({}))
+        const snap = F.ids.map(id => ({ id, l: prev[id], t: entries.find(e => e.id === id)?.values.targetPosition, f: fNow[id]?.presentPosition, s: fNow[id]?.servoStatus }))
+        log('[遥操作] 状态 ' + JSON.stringify(snap))
+      }
+      if (entries.length) await F.driver.servo.bus.syncWrite(entries, { timeoutMs: 150 })
+    } catch (error) {
+      if (!legacyTeleop) return
+      log('Legacy 遥操作错误: ' + error.message + '（已停止并切断从臂力矩）')
+      await legacyTeleopStop(true)
+    }
+  }
+  legacyTeleop.timer = setInterval(() => { tick() }, Math.round(1000 / LEGACY.hz))
+  return { ok: true, mode: 'legacy' }
+}
+
+async function legacyTeleopStop(cutTorque = false) {
+  if (!legacyTeleop) return
+  const state = legacyTeleop
+  legacyTeleop = null
+  if (state.timer) clearInterval(state.timer)
+  const F = roles.follower
+  try {
+    if (F.connected && !MOCK) {
+      if (cutTorque) {
+        await F.driver.servo.bus.syncWrite(F.ids.map(id => ({ id, values: { torqueEnable: 0 } })), { timeoutMs: 250 })
+        log('Legacy 遥操作已停止：已切断从臂力矩')
+      } else {
+        const pos = await busReadManyMap(F.driver.servo, F.ids, ['presentPosition'], { timeoutMs: 250 })
+        // 用完整 motionValues（连续寄存器 0x29..0x2E），否则 syncWrite 会报非连续布局错误
+        const softF = loadSoftLimits('follower')
+        for (const id of F.ids) {
+          const soft = softF?.[id]
+          const cur = pos[id]?.presentPosition ?? 2048
+          const raw = Math.max(0, Math.min(4095, Math.round(soft ? softClamp(soft, cur) : cur)))
+          await F.driver.servo.bus.write(id, legacyMotionValues(state.fset[id] || {}, raw, 300, 500), { timeoutMs: 250 })
+        }
+        log('Legacy 遥操作已停止：从臂保持当前位置（力矩仍开；需要断电请按急停）')
+      }
+    }
+  } catch (error) { log('停止遥操作时处理从臂失败: ' + error.message) }
+  teleop = { active: false, mode: null, jobId: null, startedAt: null }
+  broadcast('state', snapshot())
+}
+
+/* ---------------- HTTP ---------------- */
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' }
+
+function sendJson(res, code, obj) { const body = JSON.stringify(obj); res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(body) }
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = ''; req.on('data', c => { data += c; if (data.length > 1e6) reject(new Error('请求体过大')) })
+    req.on('end', () => { try { resolve(data ? JSON.parse(data) : {}) } catch (e) { reject(e) } })
+    req.on('error', reject)
+  })
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`)
+  const p = url.pathname
+  try {
+    if (p === '/api/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' })
+      res.write(`event: hello\ndata: ${JSON.stringify(snapshot())}\n\n`)
+      sseClients.add(res)
+      const hb = setInterval(() => { try { res.write(': ping\n\n') } catch {} }, 15000)
+      req.on('close', () => { clearInterval(hb); sseClients.delete(res) })
+      return
+    }
+    if (p === '/api/info') return sendJson(res, 200, { ...snapshot(), mock: MOCK, host: HOST, port: PORT })
+    if (p === '/api/state') return sendJson(res, 200, snapshot())
+    if (p === '/api/ports') return sendJson(res, 200, { ports: await listPorts(), mock: MOCK })
+    if (p === '/api/connect' && req.method === 'POST') {
+      const b = await readBody(req)
+      const ids = await connectRole(b.role, b.port)
+      return sendJson(res, 200, { ok: true, ids })
+    }
+    if (p === '/api/disconnect' && req.method === 'POST') {
+      const b = await readBody(req); await disconnectRole(b.role); return sendJson(res, 200, { ok: true })
+    }
+    if (p === '/api/calibration/plan') {
+      return sendJson(res, 200, {
+        joints: CAL_JOINTS,
+        gestures: CAL_GESTURES,
+        anglesByRole: { follower: gestureAnglesFor('follower'), leader: gestureAnglesFor('leader') },
+        minGestures: CAL_MIN_GESTURES,
+        models: { follower: '/models/so101/follower.urdf', leader: '/models/so101/leader.urdf' },
+        motionAllowed: motionAllowed(),
+        mock: MOCK,
+      })
+    }
+    if (p === '/api/calibration/capture' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await calibrationCapture(b.role || 'follower', b.gestureId))
+    }
+    if (p === '/api/calibration/compute' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await calibrationCompute(b.role || 'follower'))
+    }
+    if (p === '/api/calibration/apply' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await calibrationApply(b.role || 'follower', b.confirm))
+    }
+    if (p === '/api/calibration/verify' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await calibrationVerify(b.role || 'follower'))
+    }
+    if (p === '/api/calibration/reset' && req.method === 'POST') {
+      const b = await readBody(req)
+      calSessions.delete(b.role || 'follower')
+      return sendJson(res, 200, { ok: true })
+    }
+    if (p === '/api/safety/unlock' && req.method === 'POST') {
+      const b = await readBody(req)
+      if (b.confirm !== 'UNLOCK') throw new Error('确认参数不正确')
+      motionUnlocked = true
+      log('⚠ 已通过页面解锁运动/写入权限（本服务进程内有效）')
+      broadcast('state', snapshot())
+      return sendJson(res, 200, { ok: true, motionAllowed: motionAllowed() })
+    }
+    if (p === '/api/safety/lock' && req.method === 'POST') {
+      motionUnlocked = false
+      log('已锁定运动/写入权限（恢复只读）')
+      broadcast('state', snapshot())
+      return sendJson(res, 200, { ok: true, motionAllowed: motionAllowed() })
+    }
+    if (p === '/api/torque/release' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await releaseTorque(b.role || 'leader'))
+    }
+    if (p === '/api/torque/restore' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await restoreTorque(b.role || 'leader'))
+    }
+    if (p === '/api/limits/start' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await limitsStart(b.role || 'follower'))
+    }
+    if (p === '/api/limits/status') {
+      const role = new URL(req.url, 'http://x').searchParams.get('role') || 'follower'
+      return sendJson(res, 200, limitsStatus(role))
+    }
+    if (p === '/api/limits/preview' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, limitsPreview(b.role || 'follower'))
+    }
+    if (p === '/api/limits/apply' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, await limitsApply(b.role || 'follower', b.confirm))
+    }
+    if (p === '/api/limits/reset' && req.method === 'POST') {
+      const b = await readBody(req)
+      return sendJson(res, 200, limitsReset(b.role || 'follower'))
+    }
+    if (p === '/api/teleop/legacy/start' && req.method === 'POST') {
+      return sendJson(res, 200, await legacyTeleopStart())
+    }
+    if (p === '/api/teleop/legacy/stop' && req.method === 'POST') {
+      await legacyTeleopStop(false)
+      return sendJson(res, 200, { ok: true })
+    }
+    if (p === '/api/firmware/refresh' && req.method === 'POST') {
+      const b = await readBody(req)
+      const r = roles[b.role || 'follower']
+      if (!r.connected) throw new Error(`${b.role || 'follower'} 未连接`)
+      if (r.driver && typeof r.driver._readFirmware === 'function') r.firmware = await r.driver._readFirmware()
+      broadcast('state', snapshot())
+      return sendJson(res, 200, { ok: true, firmware: r.firmware || null })
+    }
+    if (p === '/api/backup' && req.method === 'POST') {
+      const b = await readBody(req); const job = await startBackup(b.role); return sendJson(res, 200, { ok: true, job: publicJob(job) })
+    }
+    if (p === '/api/calibrate/start' && req.method === 'POST') {
+      const b = await readBody(req)
+      if (b.role && b.role !== 'follower') log('注意：通常校准 follower；leader 只读/手动摆位也可校准')
+      const job = await startCalibrate(b.role || 'follower', b.ids)
+      return sendJson(res, 200, { ok: true, job: publicJob(job) })
+    }
+    if (p === '/api/job/input' && req.method === 'POST') {
+      const b = await readBody(req); const job = await jobInput(b.jobId, b.text ?? ''); return sendJson(res, 200, { ok: true, job: publicJob(job) })
+    }
+    if (p === '/api/job/stop' && req.method === 'POST') {
+      const b = await readBody(req); await stopJob(b.jobId); return sendJson(res, 200, { ok: true })
+    }
+    if (p === '/api/teleop/start' && req.method === 'POST') {
+      const r = await startTeleop(); return sendJson(res, 200, { ok: true, job: publicJob(r.job), teleop: r.teleop })
+    }
+    if (p === '/api/teleop/stop' && req.method === 'POST') { await stopTeleop(); return sendJson(res, 200, { ok: true }) }
+    if (p === '/api/logs') {
+      const n = Math.min(2000, Number(new URL(req.url, 'http://x').searchParams.get('limit') || 300))
+      return sendJson(res, 200, { build: BUILD, file: logFilePath(), lines: logLines.slice(-n) })
+    }
+    if (p === '/api/estop' && req.method === 'POST') {
+      log('⚠ 急停：立即停止遥操作并断开两臂力矩')
+      const report = { ok: true, torqueOff: {}, errors: [] }
+      try { if (legacyTeleop) await legacyTeleopStop(true) } catch (e) { report.errors.push('停止遥操作: ' + e.message) }
+      try { if (teleop.active) await stopTeleop() } catch (e) { report.errors.push('停止遥操作: ' + e.message) }
+      for (const role of ['leader', 'follower']) {
+        const r = roles[role]
+        if (!r.connected || !r.driver) { report.torqueOff[role] = '未连接'; continue }
+        try {
+          if (MOCK) { await r.driver.estop(); report.torqueOff[role] = []; continue }
+          const bus = r.driver.servo.bus
+          // 最快路径：一次 syncWrite 断全部力矩；失败再逐电机兜底
+          try {
+            await bus.syncWrite(r.ids.map(id => ({ id, values: { torqueEnable: 0 } })), { timeoutMs: 300 })
+          } catch (e) {
+            for (const id of r.ids) {
+              try { await bus.write(id, { torqueEnable: 0 }, { timeoutMs: 300 }) } catch (e2) { report.errors.push(`${role} M${id}: ${e2.message}`) }
+            }
+          }
+          const v = await busReadManyMap(r.driver.servo, r.ids, ['torqueEnable'], { timeoutMs: 300 }).catch(() => null)
+          const stillOn = v ? Object.entries(v).filter(([id, x]) => id !== '_missingIds' && x.torqueEnable !== 0).map(([id]) => Number(id)) : []
+          report.torqueOff[role] = stillOn
+          if (stillOn.length) report.errors.push(`${role} 力矩未关闭: M${stillOn.join(',')}`)
+          log(`[急停] ${role} 力矩已断开${stillOn.length ? '（未关闭: M' + stillOn.join(',') + '）' : ''}`)
+        } catch (e) { report.errors.push(`${role}: ${e.message}`); log('[急停] ' + role + ' 失败: ' + e.message) }
+      }
+      motionUnlocked = false
+      log('急停完成：已恢复只读锁定' + (report.errors.length ? '；异常: ' + report.errors.join('；') : ''))
+      broadcast('state', snapshot())
+      return sendJson(res, 200, report)
+    }
+    if (p.startsWith('/api/')) return sendJson(res, 404, { error: 'not found' })
+
+    // 静态文件
+    let file = p === '/' ? '/index.html' : p
+    file = path.normalize(file).replace(/^(\.\.[/\\])+/, '')
+    const full = path.join(WEB_ROOT, file)
+    if (!full.startsWith(WEB_ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) return sendJson(res, 404, { error: 'not found' })
+    res.writeHead(200, { 'content-type': MIME[path.extname(full)] || 'application/octet-stream', 'cache-control': 'no-store' })
+    fs.createReadStream(full).pipe(res)
+  } catch (e) {
+    lastError = e.message
+    log('请求错误: ' + e.message)
+    if (!res.headersSent) sendJson(res, 400, { error: e.message })
+  }
+})
+
+startPolling()
+function listenWithFallback(port, attempt = 0) {
+  server.once('error', (error) => {
+    if (error.code === 'EADDRINUSE' && !EXPLICIT_PORT && attempt < 9) {
+      console.error(`端口 ${port} 已被占用，自动改用 ${port + 1} …`)
+      PORT = port + 1
+      setTimeout(() => listenWithFallback(PORT, attempt + 1), 60)
+      return
+    }
+    console.error(`\n启动失败：${error.message}`)
+    if (error.code === 'EADDRINUSE') {
+      console.error(`  端口 ${port} 被占用。可以：① 关掉占用它的旧进程（在旧终端按 Ctrl+C，或 pkill -f "server/index.mjs"）；`)
+      console.error('  ② 或指定其它端口：./start.sh --port 8321')
+    }
+    process.exitCode = 1
+  })
+  server.listen(port, HOST, () => {
+    console.log(`\n  SO-ARM101 本地控制台已启动${MOCK ? '（模拟模式）' : '（真实硬件模式）'}`)
+    console.log(`   安全锁: ${MOCK ? '模拟模式（无真实硬件，运动操作仅虚拟）' : motionAllowed() ? '⚠ 已允许运动/写入（可通过页面「锁定」恢复只读）' : '只读模式（默认；在页面右上角点「解锁运动」开启校准/遥操作）'}`)
+    for (const u of lanUrls()) console.log('   ' + u)
+    console.log(`   工具链: ${TOOLCHAIN}${fs.existsSync(path.join(TOOLCHAIN, 'package.json')) ? '' : '  ⚠ 未找到'}`)
+    console.log('')
+  })
+}
+listenWithFallback(PORT)
+
+// 忽略挂起信号：防止 Ctrl+Z 把控制服务冻结（冻结后急停/遥操作都会失效）
+try {
+  process.on('SIGTSTP', () => { console.log('\n⚠ 收到挂起信号（Ctrl+Z）已忽略：控制服务必须保持运行；退出请按 Ctrl+C。') })
+  process.on('SIGTTIN', () => {})
+  process.on('SIGTTOU', () => {})
+} catch {}
+
+process.on('SIGINT', () => { if (teleop.active) stopTeleop(); for (const r of Object.values(roles)) r.driver?.close?.(); server.close(() => process.exit(0)) })

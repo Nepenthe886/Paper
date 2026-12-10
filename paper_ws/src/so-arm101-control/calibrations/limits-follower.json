@@ -1,0 +1,93 @@
+{
+  "format": "soarm101-soft-limits",
+  "version": 1,
+  "createdAt": "2026-12-10T15:42:08.049Z",
+  "role": "follower",
+  "mock": false,
+  "joints": {
+    "1": {
+      "center": 2056,
+      "span": 2733,
+      "measuredMin": 689,
+      "measuredMax": 3422,
+      "margin": 20,
+      "crossing": false,
+      "eeprom": {
+        "minAngleLimit": 699,
+        "maxAngleLimit": 3412
+      }
+    },
+    "2": {
+      "center": 2977,
+      "span": 2236,
+      "measuredMin": 1859,
+      "measuredMax": 4095,
+      "margin": 20,
+      "crossing": false,
+      "clippedFrom": {
+        "min": 1859,
+        "max": 4217
+      },
+      "eeprom": {
+        "minAngleLimit": 1869,
+        "maxAngleLimit": 4085
+      }
+    },
+    "3": {
+      "center": 1031,
+      "span": 2061,
+      "measuredMin": 0,
+      "measuredMax": 2061,
+      "margin": 20,
+      "crossing": false,
+      "clippedFrom": {
+        "min": -150,
+        "max": 2061
+      },
+      "eeprom": {
+        "minAngleLimit": 10,
+        "maxAngleLimit": 2051
+      }
+    },
+    "4": {
+      "center": 3015,
+      "span": 2161,
+      "measuredMin": 1934,
+      "measuredMax": 4095,
+      "margin": 20,
+      "crossing": false,
+      "clippedFrom": {
+        "min": 1934,
+        "max": 4216
+      },
+      "eeprom": {
+        "minAngleLimit": 1944,
+        "maxAngleLimit": 4085
+      }
+    },
+    "5": {
+      "center": 2064,
+      "span": 3842,
+      "measuredMin": 143,
+      "measuredMax": 3985,
+      "margin": 20,
+      "crossing": false,
+      "eeprom": {
+        "minAngleLimit": 153,
+        "maxAngleLimit": 3975
+      }
+    },
+    "6": {
+      "center": 2777,
+      "span": 1466,
+      "measuredMin": 2044,
+      "measuredMax": 3510,
+      "margin": 20,
+      "crossing": false,
+      "eeprom": {
+        "minAngleLimit": 2054,
+        "maxAngleLimit": 3500
+      }
+    }
+  }
+}

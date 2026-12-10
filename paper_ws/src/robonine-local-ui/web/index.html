@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SO-ARM101 本地控制台</title>
+<link rel="stylesheet" href="/styles.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/examples/jsm/": "/vendor/three/examples/jsm/",
+    "urdf-loader": "/vendor/urdf-loader/URDFLoader.js"
+  }
+}
+</script>
+</head>
+<body>
+<div id="serviceWarn" class="warn" hidden style="margin:8px 16px;padding:10px 14px;border:1px solid #b33;border-radius:10px;background:#2a0f0f;color:#ffb3b3"></div>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">SO</div>
+    <div>
+      <h1>SO-ARM101 本地控制台</h1>
+      <p>校准 · 遥操作 · 状态监测 <span id="modeBadge" class="badge">…</span></p>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="conn-dot" id="dotLeader"><span></span>leader</div>
+    <span class="badge" id="motionBadge">只读</span>
+    <button class="btn sm" id="motionToggle">解锁运动</button>
+    <div class="conn-dot" id="dotFollower"><span></span>follower</div>
+    <button class="btn danger sm" id="estopTop">急停</button>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-view="connect" class="active">连接</button>
+  <button data-view="status">状态监测</button>
+  <button data-view="urdfcal">校准</button>
+  <button data-view="limits">关节限位</button>
+  <button data-view="teleop">远程控制</button>
+  <button data-view="logs">日志</button>
+</nav>
+
+<main>
+  <!-- 连接 -->
+  <section id="view-connect" class="view active">
+    <div class="grid2">
+      <div class="card" id="cardLeader">
+        <div class="card-head"><h2>主臂 leader</h2><span class="pill" id="pillLeader">未连接</span></div>
+        <label>串口</label>
+        <select id="portLeader"></select>
+        <div class="row">
+          <button class="btn primary" data-connect="leader">连接</button>
+          <button class="btn" data-disconnect="leader">断开</button>
+        </div>
+        <p class="hint" id="hintLeader">稳定名：/dev/soarm101-leader</p>
+      </div>
+      <div class="card" id="cardFollower">
+        <div class="card-head"><h2>从臂 follower</h2><span class="pill" id="pillFollower">未连接</span></div>
+        <label>串口</label>
+        <select id="portFollower"></select>
+        <div class="row">
+          <button class="btn primary" data-connect="follower">连接</button>
+          <button class="btn" data-disconnect="follower">断开</button>
+        </div>
+        <p class="hint" id="hintFollower">稳定名：/dev/soarm101-follower</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>端口</h2><button class="btn sm" id="refreshPorts">刷新端口</button></div>
+      <div id="portsInfo" class="hint">正在读取…</div>
+      <p class="warn">⚠ 本页面所有操作都直接影响真实机械臂。校准会写入舵机 EEPROM；遥操作会让从臂运动。手边保持可断电的开关。</p>
+    </div>
+  </section>
+
+  <!-- 状态 -->
+  <section id="view-status" class="view">
+    <div class="card">
+      <div class="card-head"><h2>舵机状态</h2><span class="hint" id="statusUpdated">—</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>角色</th><th>ID</th><th>固件</th><th>位置</th><th>位置条</th><th>电压</th><th>温度</th><th>状态</th><th>移动</th></tr></thead>
+          <tbody id="motorTable"><tr><td colspan="9" class="hint">尚未连接到舵机总线。</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>安全操作</h2></div>
+      <div class="row">
+        <button class="btn" data-backup="follower">备份 follower 设置（只读）</button>
+        <button class="btn" data-backup="leader">备份 leader 设置（只读）</button>
+        <button class="btn danger" id="estopMain">急停（断开力矩）</button>
+      </div>
+      <p class="hint">备份文件写入 STS32XX-Firmware/tools/settings/backups/。</p>
+    </div>
+  </section>
+
+  <!-- URDF 手势校准 -->
+  <section id="view-urdfcal" class="view">
+    <div class="grid-cal">
+      <div class="card">
+        <div class="card-head"><h2>3D 校准（参考姿态）</h2><span class="pill" id="urdfRolePill">—</span></div>
+        <div class="row">
+          <label style="margin:0;display:flex;gap:6px;align-items:center">校准臂
+            <select id="urdfRole" style="width:auto"><option value="follower">follower（从臂）</option><option value="leader">leader（主臂）</option></select>
+          </label>
+        </div>
+        <div class="viewer-wrap"><canvas id="urdfCanvas"></canvas><div class="viewer-hint" id="urdfHint">拖动旋转 · 滚轮缩放</div></div>
+        <div class="row" style="margin-top:8px">
+          <span class="hint" style="align-self:center">视角：</span>
+          <button class="btn sm" data-view="side">侧视（同照片）</button>
+          <button class="btn sm" data-view="iso">等轴</button>
+          <button class="btn sm" data-view="top">俯视</button>
+        </div>
+        <details class="slider-box" open>
+          <summary class="hint">手动微调关节角度（让 3D 与实物一致）</summary>
+          <p class="hint" style="margin:6px 0 0">两臂使用<b>同一套 leader 参考数值</b>（夹爪 <b>0.00 = 闭合</b>）。follower 的 3D 夹爪会自动换算成其 URDF 的闭合角，因此两边 3D 都应显示闭合。</p>
+          <div id="urdfSliders"></div>
+          <div class="row">
+            <button class="btn sm primary" id="urdfSavePose">保存为该臂参考姿态</button>
+            <button class="btn sm" id="urdfResetPose">恢复默认</button>
+          </div>
+        </details>
+        <p class="hint" id="urdfGestureText">正在加载 3D 模型…</p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>手势进度</h2><span class="pill" id="urdfProgress">0/0</span></div>
+        <p class="hint" id="urdfMissing"></p>
+        <p class="hint" id="urdfStepsInfo"></p>
+        <div id="urdfGestures" class="gesture-list"></div>
+        <div class="row">
+          <button class="btn primary" id="urdfCapture">保存参考姿态</button>
+          <button class="btn" id="urdfReset">重置</button>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="urdfCompute" disabled>计算偏移</button>
+          <button class="btn danger" id="urdfApply" disabled>写入电机 EEPROM</button>
+        </div>
+        <p class="warn">⚠ 只需 <b>一个</b> 标准姿态（与照片一致）：<b>底座竖直、大臂和小臂水平向前伸直、腕部顺直、夹爪闭合</b>（两臂滑块数值相同，夹爪 0.00；两边 3D 都应为闭合）。
+        摆的时候用手托住手臂（断力矩后重力会让手臂下坠）；摆稳后再保存。
+        流程：①「状态监测」页按「急停」断力矩；② 按住手臂摆成照片姿态；③ 点「保存参考姿态」→「计算偏移」→ 右上角「解锁运动」后「写入电机 EEPROM」。</p>
+        <div id="urdfResult" class="hint"></div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 关节限位标定 -->
+  <section id="view-limits" class="view">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>关节限位标定</h2><span class="pill" id="limitsState">未开始</span></div>
+        <p>官方校准第二步：让每个关节从一端缓慢扫到另一端，记录真实行程并写入限位（EEPROM，掉电保存）。</p>
+        <div class="row">
+          <label style="margin:0;display:flex;gap:6px;align-items:center">标定臂
+            <select id="limitsRole" style="width:auto"><option value="follower">follower（从臂）</option><option value="leader">leader（主臂）</option></select>
+          </label>
+          <button class="btn" id="limitsRelease">释放力矩</button>
+          <button class="btn" id="limitsRestore">恢复力矩</button>
+          <button class="btn primary" id="limitsStart">开始记录</button>
+          <button class="btn" id="limitsPreviewBtn">停止并预览</button>
+          <button class="btn" id="limitsReset">重置</button>
+        </div>
+        <p class="warn">⚠ 先「释放力矩」，再用手<b>缓慢</b>把每个关节（含夹爪/扳机）从一端扫到另一端，端点停顿 1 秒；不要快速甩动。行程跨过编码器零点也可以（会保存为软件限位，不需要重做偏移校准）。</p>
+        <p class="hint" id="limitsHint"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>实时行程</h2></div>
+        <div id="limitsTable"><p class="hint">还没有开始。</p></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>预览与写入</h2></div>
+      <div id="limitsPreviewBox"><p class="hint">扫完后点「停止并预览」。</p></div>
+      <div class="row"><button class="btn danger" id="limitsApply" disabled>写入限位（EEPROM）</button></div>
+    </div>
+  </section>
+
+  <!-- 远程控制 -->
+  <section id="view-teleop" class="view">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>主从遥操作</h2><span class="pill" id="teleopState">未运行</span></div>
+        <p>手动摆动的<b>主臂 leader</b>（5.5V、带手柄/扳机那条）会实时驱动 <b>从臂 follower</b>（12.3V、带夹爪那条）。开始后<b>必须用手移动主臂</b>，从臂才会跟随；从臂被力矩锁住、推不动是正常的。</p>
+        <div class="row">
+          <button class="btn primary" id="teleopStart">开始遥操作（官方 v9）</button>
+          <button class="btn primary" id="teleopLegacyStart" hidden>开始 Legacy 遥操作（原厂固件）</button>
+          <button class="btn" id="teleopStop">停止</button>
+          <button class="btn" id="teleopReleaseLeader" title="Legacy 遥操作需要两臂力矩都关闭">释放两臂力矩（leader + follower）</button>
+          <button class="btn" id="teleopRestoreLeader" title="恢复两臂力矩并锁定当前位置">恢复两臂力矩</button>
+          <button class="btn danger" id="estopTeleop">急停</button>
+        </div>
+        <p class="warn">⚠ 开始后从臂会立即跟随主臂运动。预览/启动前确认机械臂已固定、周围无人。</p>
+        <p class="hint" id="teleopFwHint"></p>
+        <p class="hint" id="teleopTorqueHint"></p>
+        <p class="hint" id="teleopLockHint"></p>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>远程访问</h2></div>
+        <p class="hint">同一局域网内的手机/平板/另一台电脑可用下面地址打开本控制台：</p>
+        <ul class="urls" id="lanUrls"></ul>
+        <p class="hint">注意：没有鉴权，仅在可信局域网使用。</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>运行日志</h2></div>
+      <pre class="terminal" id="teleopTerminal">（暂无）</pre>
+    </div>
+  </section>
+
+  <!-- 日志 -->
+  <section id="view-logs" class="view">
+    <div class="card">
+      <div class="card-head"><h2>事件日志</h2><button class="btn sm" id="clearLogs">清空显示</button></div>
+      <pre class="terminal tall" id="fullLog">（暂无）</pre>
+    </div>
+  </section>
+</main>
+
+<div class="statusbar">
+  <span id="sbMode">模式：…</span>
+  <span id="sbToolchain"></span>
+  <span id="sbBuild" class="hint"></span>
+  <span id="sbLock"></span>
+  <span id="sbError" class="err"></span>
+  <span class="grow"></span>
+  <span class="hint">本地控制台 · 官方 STS32XX 工具链 · 非官方 Robonine Lab</span>
+</div>
+
+<div id="uiModal" class="modal-backdrop" hidden>
+  <div class="modal">
+    <h3 id="uiModalTitle"></h3>
+    <p id="uiModalText" class="hint" style="white-space:pre-line"></p>
+    <input id="uiModalInput" placeholder="" hidden />
+    <div class="row" style="justify-content:flex-end">
+      <button class="btn" id="uiModalCancel">取消</button>
+      <button class="btn primary" id="uiModalOk">确认</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

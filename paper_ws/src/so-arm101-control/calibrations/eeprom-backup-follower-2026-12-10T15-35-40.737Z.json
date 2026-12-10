@@ -1,0 +1,38 @@
+{
+  "1": {
+    "minAngleLimit": 748,
+    "maxAngleLimit": 3404,
+    "positionCorrection": -1579,
+    "presentPosition": 1963
+  },
+  "2": {
+    "minAngleLimit": 835,
+    "maxAngleLimit": 3180,
+    "positionCorrection": 1841,
+    "presentPosition": 1862
+  },
+  "3": {
+    "minAngleLimit": 888,
+    "maxAngleLimit": 3079,
+    "positionCorrection": 2041,
+    "presentPosition": 2057
+  },
+  "4": {
+    "minAngleLimit": 946,
+    "maxAngleLimit": 3199,
+    "positionCorrection": 1098,
+    "presentPosition": 1964
+  },
+  "5": {
+    "minAngleLimit": 132,
+    "maxAngleLimit": 3948,
+    "positionCorrection": -397,
+    "presentPosition": 897
+  },
+  "6": {
+    "minAngleLimit": 2058,
+    "maxAngleLimit": 3502,
+    "positionCorrection": 1935,
+    "presentPosition": 2066
+  }
+}

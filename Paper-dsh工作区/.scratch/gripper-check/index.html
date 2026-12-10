@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><title>GK</title>
+<script type="importmap">{"imports":{"three":"/vendor/three/three.module.js","three/examples/jsm/":"/vendor/three/examples/jsm/","urdf-loader":"/vendor/urdf-loader/URDFLoader.js"}}</script>
+<style>html,body{margin:0;background:#0b0f14}</style></head><body>
+<canvas id="c" width="900" height="700"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import URDFLoader from 'urdf-loader'
+const p=new URLSearchParams(location.search)
+const canvas=document.getElementById('c')
+const r=new THREE.WebGLRenderer({canvas,antialias:true}); r.setSize(900,700,false); r.outputColorSpace=THREE.SRGBColorSpace
+const sc=new THREE.Scene(); sc.background=new THREE.Color(0x0b0f14)
+const cam=new THREE.PerspectiveCamera(45,900/700,0.01,20); cam.up.set(0,0,1)
+cam.position.set(0.45,-0.9,0.35); cam.lookAt(0.18,0,0.18)
+sc.add(new THREE.HemisphereLight(0xdfefff,0x1a2430,1.5))
+const d=new THREE.DirectionalLight(0xffffff,2.2); d.position.set(1.5,-1.5,2.5); sc.add(d)
+const loader=new URDFLoader()
+const model=p.get('model')||'follower'
+const robot=await new Promise((res,rej)=>loader.load(`/models/so101/${model}.urdf`,res,undefined,rej))
+sc.add(robot)
+const angles={shoulder_pan:0,shoulder_lift:1.3,elbow_flex:-1.25,wrist_flex:-0.05,wrist_roll:0,gripper:Number(p.get('g')||0)}
+for(const [k,v] of Object.entries(angles)) robot.setJointValue(k,v)
+robot.updateMatrixWorld(true); r.render(sc,cam)
+document.title='READY'
+</script></body></html>

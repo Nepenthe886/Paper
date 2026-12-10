@@ -1,0 +1,20 @@
+{
+  "leaderPort": "/dev/ttyUSB0",
+  "followerPort": "/dev/ttyUSB1",
+  "baudRate": 1000000,
+  "hz": 30,
+  "maxAgeMs": 100,
+  "acceleration": 1000,
+  "rampTimeMs": 50,
+  "joints": [
+    {
+      "leaderId": 1,
+      "followerId": 1,
+      "mapping": "angle",
+      "direction": 1
+    }
+  ],
+  "profiles": {
+    "1": "../../host/arm-control/profile.example.json"
+  }
+}

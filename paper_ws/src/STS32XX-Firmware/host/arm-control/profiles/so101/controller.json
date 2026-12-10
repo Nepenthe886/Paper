@@ -1,0 +1,44 @@
+{
+  "followerPort": "/dev/ttyUSB0",
+  "baudRate": 1000000,
+  "responseTimeoutMs": 150,
+  "maxAgeMs": 150,
+  "acceleration": 10000,
+  "rampTimeMs": 100,
+  "joints": [
+    {
+      "followerId": 1
+    },
+    {
+      "followerId": 2
+    },
+    {
+      "followerId": 3
+    },
+    {
+      "followerId": 4
+    },
+    {
+      "followerId": 5
+    },
+    {
+      "followerId": 6
+    }
+  ],
+  "profiles": {
+    "1": "motor-1.json",
+    "2": "motor-2.json",
+    "3": "motor-3.json",
+    "4": "motor-4.json",
+    "5": "motor-5.json",
+    "6": "motor-6.json"
+  },
+  "gravityModel": "../../models/so101-upright-empty.json",
+  "replay": {
+    "speed": 1000,
+    "holdMs": 2000,
+    "repeat": 1,
+    "moveTimeoutMs": 10000,
+    "toleranceCounts": 10
+  }
+}

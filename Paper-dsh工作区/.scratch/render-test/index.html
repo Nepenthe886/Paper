@@ -1,0 +1,41 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RENDER_LOADING</title>
+<script type="importmap">
+{"imports":{"three":"/vendor/three/three.module.js","three/examples/jsm/":"/vendor/three/examples/jsm/","urdf-loader":"/vendor/urdf-loader/URDFLoader.js"}}
+</script>
+<style>html,body{margin:0;background:#0b0f14}canvas{display:block}</style>
+</head><body>
+<canvas id="c" style="width:1200px;height:900px"></canvas>
+<script type="module">
+import * as THREE from 'three'
+import URDFLoader from 'urdf-loader'
+const canvas=document.getElementById('c')
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true})
+renderer.setSize(1200,900,false)
+renderer.setPixelRatio(1)
+renderer.outputColorSpace=THREE.SRGBColorSpace
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x0b0f14)
+const camera=new THREE.PerspectiveCamera(45,1200/900,0.01,20)
+camera.up.set(0,0,1); camera.position.set(1.0,-1.1,0.85); camera.lookAt(0.15,0,0.12)
+scene.add(new THREE.HemisphereLight(0xdfefff,0x1a2430,1.4))
+const d=new THREE.DirectionalLight(0xffffff,2.0); d.position.set(1.5,-1.5,2.5); scene.add(d)
+const grid=new THREE.GridHelper(2,20,0x22303f,0x18222d); grid.rotation.x=Math.PI/2; scene.add(grid)
+scene.add(new THREE.AxesHelper(0.25))
+const params=new URLSearchParams(location.search)
+const model=params.get('model')||'leader'
+const pose=params.get('pose')||'photo'
+const loader=new URDFLoader()
+const robot=await new Promise((res,rej)=>loader.load(`/models/so101/${model}.urdf`,res,undefined,rej))
+scene.add(robot)
+const poses={
+  photo:{shoulder_pan:0,shoulder_lift:1.3,elbow_flex:-1.25,wrist_flex:-0.05,wrist_roll:0,gripper:-0.1745},
+  zero:{shoulder_pan:0,shoulder_lift:0,elbow_flex:0,wrist_flex:0,wrist_roll:0,gripper:0},
+}
+const angles=poses[pose]||poses.photo
+if(model==='leader') angles.gripper=0
+for(const [k,v] of Object.entries(angles)) robot.setJointValue(k,v)
+robot.updateMatrixWorld(true)
+renderer.render(scene,camera)
+document.title='RENDER_READY_'+model+'_'+pose
+window.__ready=true
+</script></body></html>
