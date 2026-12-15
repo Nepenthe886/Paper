@@ -1,0 +1,201 @@
+Trying to open "/etc/systemd/hwdb/hwdb.bin"...
+Trying to open "/etc/udev/hwdb.bin"...
+Trying to open "/usr/lib/systemd/hwdb/hwdb.bin"...
+Trying to open "/lib/systemd/hwdb/hwdb.bin"...
+Trying to open "/lib/udev/hwdb.bin"...
+=== trie on-disk ===
+tool version:          249
+file size:        11619252 bytes
+header size             80 bytes
+strings            2383668 bytes
+nodes              9235504 bytes
+Load module index
+Failed to read $container of PID 1, ignoring: Permission denied
+Found cgroup2 on /sys/fs/cgroup/, full unified hierarchy
+Found container virtualization none.
+Loaded timestamp for '/etc/systemd/network'.
+Loaded timestamp for '/usr/lib/systemd/network'.
+Parsed configuration file /usr/lib/systemd/network/99-default.link
+Parsed configuration file /usr/lib/systemd/network/73-usb-net-by-mac.link
+Created link configuration context.
+Loaded timestamp for '/etc/udev/rules.d'.
+Reading rules file: /usr/lib/udev/rules.d/39-usbmuxd.rules
+Reading rules file: /usr/lib/udev/rules.d/40-usb-media-players.rules
+Reading rules file: /usr/lib/udev/rules.d/40-usb_modeswitch.rules
+Reading rules file: /usr/lib/udev/rules.d/40-vm-hotadd.rules
+Reading rules file: /usr/lib/udev/rules.d/50-apport.rules
+Reading rules file: /usr/lib/udev/rules.d/50-firmware.rules
+Reading rules file: /usr/lib/udev/rules.d/50-udev-default.rules
+Reading rules file: /usr/lib/udev/rules.d/55-dm.rules
+Reading rules file: /usr/lib/udev/rules.d/56-dm-parts.rules
+Reading rules file: /usr/lib/udev/rules.d/56-hpmud.rules
+Reading rules file: /usr/lib/udev/rules.d/56-lvm.rules
+Reading rules file: /usr/lib/udev/rules.d/60-autosuspend.rules
+Reading rules file: /usr/lib/udev/rules.d/60-block.rules
+Reading rules file: /usr/lib/udev/rules.d/60-cdrom_id.rules
+Reading rules file: /usr/lib/udev/rules.d/60-drm.rules
+Reading rules file: /usr/lib/udev/rules.d/60-evdev.rules
+Reading rules file: /usr/lib/udev/rules.d/60-fido-id.rules
+Reading rules file: /usr/lib/udev/rules.d/60-input-id.rules
+Reading rules file: /usr/lib/udev/rules.d/60-inputattach.rules
+Reading rules file: /usr/lib/udev/rules.d/60-libgphoto2-6.rules
+Reading rules file: /usr/lib/udev/rules.d/60-libopenni-sensor-pointclouds0.rules
+Reading rules file: /usr/lib/udev/rules.d/60-libopenni2-0.rules
+Reading rules file: /usr/lib/udev/rules.d/60-libsane1.rules
+Reading rules file: /usr/lib/udev/rules.d/60-pcmcia.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-alsa.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-input.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-storage-dm.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-storage-tape.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-storage.rules
+Reading rules file: /usr/lib/udev/rules.d/60-persistent-v4l.rules
+Reading rules file: /usr/lib/udev/rules.d/60-sensor.rules
+Reading rules file: /usr/lib/udev/rules.d/60-serial.rules
+Reading rules file: /usr/lib/udev/rules.d/60-steam-input.rules
+Reading rules file: /usr/lib/udev/rules.d/60-steam-vr.rules
+Reading rules file: /usr/lib/udev/rules.d/60-tpm-udev.rules
+Reading rules file: /usr/lib/udev/rules.d/60-zvol.rules
+Reading rules file: /usr/lib/udev/rules.d/61-gdm.rules
+Reading rules file: /usr/lib/udev/rules.d/61-gnome-settings-daemon-rfkill.rules
+Reading rules file: /usr/lib/udev/rules.d/61-mutter.rules
+Reading rules file: /usr/lib/udev/rules.d/61-persistent-storage-android.rules
+Reading rules file: /usr/lib/udev/rules.d/64-btrfs-dm.rules
+Reading rules file: /usr/lib/udev/rules.d/64-btrfs-zoned.rules
+Reading rules file: /usr/lib/udev/rules.d/64-btrfs.rules
+Reading rules file: /usr/lib/udev/rules.d/64-xorg-xkb.rules
+Reading rules file: /usr/lib/udev/rules.d/65-libwacom.rules
+Reading rules file: /usr/lib/udev/rules.d/68-del-part-nodes.rules
+Reading rules file: /usr/lib/udev/rules.d/69-cd-sensors.rules
+Reading rules file: /usr/lib/udev/rules.d/69-libmtp.rules
+Reading rules file: /usr/lib/udev/rules.d/69-lvm-metad.rules
+Reading rules file: /usr/lib/udev/rules.d/69-vdev.rules
+Reading rules file: /usr/lib/udev/rules.d/69-wacom.rules
+Reading rules file: /usr/lib/udev/rules.d/70-joystick.rules
+Reading rules file: /usr/lib/udev/rules.d/70-libfprint-2.rules
+Reading rules file: /usr/lib/udev/rules.d/70-memory.rules
+Reading rules file: /usr/lib/udev/rules.d/70-mouse.rules
+Reading rules file: /usr/lib/udev/rules.d/70-power-switch.rules
+Reading rules file: /usr/lib/udev/rules.d/70-printers.rules
+Reading rules file: /usr/lib/udev/rules.d/70-spice-vdagentd.rules
+Reading rules file: /usr/lib/udev/rules.d/70-touchpad.rules
+Reading rules file: /usr/lib/udev/rules.d/70-uaccess.rules
+Reading rules file: /usr/lib/udev/rules.d/71-ipp-usb.rules
+Reading rules file: /usr/lib/udev/rules.d/71-nvidia.rules
+Reading rules file: /usr/lib/udev/rules.d/71-power-switch-proliant.rules
+Reading rules file: /usr/lib/udev/rules.d/71-seat.rules
+Reading rules file: /usr/lib/udev/rules.d/71-u-d-c-gpu-detection.rules
+Reading rules file: /usr/lib/udev/rules.d/73-seat-late.rules
+Reading rules file: /usr/lib/udev/rules.d/73-special-net-names.rules
+Reading rules file: /usr/lib/udev/rules.d/75-net-description.rules
+Reading rules file: /usr/lib/udev/rules.d/75-probe_mtd.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-broadmobi-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-cinterion-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-dell-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-dlink-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-ericsson-mbm.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-fibocom-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-foxconn-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-gosuncn-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-haier-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-huawei-net-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-linktop-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-longcheer-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-mtk-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-nokia-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-qcom-soc.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-qdl-device-blacklist.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-quectel-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-sierra.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-simtech-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-telit-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-tplink-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-ublox-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-x22x-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/77-mm-zte-port-types.rules
+Reading rules file: /usr/lib/udev/rules.d/78-graphics-card.rules
+Reading rules file: /usr/lib/udev/rules.d/78-sound-card.rules
+Reading rules file: /usr/lib/udev/rules.d/80-debian-compat.rules
+Reading rules file: /usr/lib/udev/rules.d/80-drivers.rules
+Reading rules file: /usr/lib/udev/rules.d/80-iio-sensor-proxy.rules
+Reading rules file: /usr/lib/udev/rules.d/80-libinput-device-groups.rules
+Reading rules file: /usr/lib/udev/rules.d/80-mm-candidate.rules
+Reading rules file: /usr/lib/udev/rules.d/80-net-setup-link.rules
+Reading rules file: /usr/lib/udev/rules.d/80-udisks2.rules
+Reading rules file: /usr/lib/udev/rules.d/81-net-dhcp.rules
+Reading rules file: /usr/lib/udev/rules.d/84-nm-drivers.rules
+Reading rules file: /usr/lib/udev/rules.d/85-brltty.rules
+Reading rules file: /usr/lib/udev/rules.d/85-hdparm.rules
+Reading rules file: /usr/lib/udev/rules.d/85-hplj10xx.rules
+Reading rules file: /usr/lib/udev/rules.d/85-nm-unmanaged.rules
+Reading rules file: /usr/lib/udev/rules.d/90-alsa-restore.rules
+Reading rules file: /usr/lib/udev/rules.d/90-bolt.rules
+Reading rules file: /usr/lib/udev/rules.d/90-console-setup.rules
+Reading rules file: /usr/lib/udev/rules.d/90-libgpod.rules
+Reading rules file: /usr/lib/udev/rules.d/90-libinput-fuzz-override.rules
+Reading rules file: /usr/lib/udev/rules.d/90-nm-thunderbolt.rules
+Reading rules file: /usr/lib/udev/rules.d/90-pipewire-alsa.rules
+Reading rules file: /usr/lib/udev/rules.d/90-pulseaudio.rules
+Reading rules file: /usr/lib/udev/rules.d/90-zfs.rules
+Reading rules file: /usr/lib/udev/rules.d/95-cd-devices.rules
+Reading rules file: /usr/lib/udev/rules.d/95-dm-notify.rules
+Reading rules file: /usr/lib/udev/rules.d/95-kpartx.rules
+Reading rules file: /usr/lib/udev/rules.d/95-upower-hid.rules
+Reading rules file: /usr/lib/udev/rules.d/95-upower-wup.rules
+Reading rules file: /usr/lib/udev/rules.d/96-e2scrub.rules
+Reading rules file: /usr/lib/udev/rules.d/97-dmraid.rules
+Reading rules file: /usr/lib/udev/rules.d/97-hid2hci.rules
+Reading rules file: /usr/lib/udev/rules.d/99-libsane1.rules
+Reading rules file: /etc/udev/rules.d/99-soarm101-camera.rules
+Reading rules file: /usr/lib/udev/rules.d/99-systemd.rules
+value '[dmi/id]sys_vendor' is 'ASUS'
+value '[dmi/id]sys_vendor' is 'ASUS'
+video0: /usr/lib/udev/rules.d/50-udev-default.rules:35 GROUP 44
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:7 Importing properties from results of 'v4l_id /dev/video0'
+video0: Starting 'v4l_id /dev/video0'
+Successfully forked off '(spawn)' as PID 7.
+PR_SET_MM_ARG_START failed: Operation not permitted
+video0: Process 'v4l_id /dev/video0' failed with exit code 3.
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:7 Command "v4l_id /dev/video0" returned 3 (error), ignoring
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:9 Importing properties from results of builtin command 'usb_id'
+1-1:1.0: if_class:14 protocol:0
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:10 LINK 'v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0'
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:16 Importing properties from results of builtin command 'path_id'
+video0: /usr/lib/udev/rules.d/60-persistent-v4l.rules:17 LINK 'v4l/by-path/pci-0000:0a:00.0-usb-0:1:1.0-video-index0'
+video0: /usr/lib/udev/rules.d/73-seat-late.rules:16 RUN 'uaccess'
+video0: Device node /dev/video0 is missing, skipping handling.
+video0: Handling device node '/dev/video0', devnum=c81:0
+video0: Failed to update tags under /run/udev/tag/: Read-only file system
+Unload module index
+Unloaded link configuration context.
+This program is for debugging only, it does not run any program
+specified by a RUN key. It may show incorrect results, because
+some values may be different, or not available at a simulation run.
+
+DEVPATH=/devices/pci0000:00/0000:00:02.1/0000:03:00.0/0000:04:0c.0/0000:0a:00.0/usb1/1-1/1-1:1.0/video4linux/video0
+DEVNAME=/dev/video0
+MAJOR=81
+MINOR=0
+ACTION=add
+SUBSYSTEM=video4linux
+TAGS=:snap_firefox_firefox:seat:uaccess:snap_firefox_geckodriver:
+ID_VENDOR=Sonix_Technology_Co.__Ltd.
+ID_VENDOR_ENC=Sonix\x20Technology\x20Co.\x2c\x20Ltd.
+ID_VENDOR_ID=05a3
+ID_MODEL=USB2.0_CAM1
+ID_MODEL_ENC=USB2.0_CAM1
+ID_MODEL_ID=9230
+ID_REVISION=0000
+ID_SERIAL=Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1
+ID_SERIAL_SHORT=USB2.0_CAM1
+ID_TYPE=video
+ID_BUS=usb
+ID_USB_INTERFACES=:0e0100:0e0200:
+ID_USB_INTERFACE_NUM=00
+ID_USB_DRIVER=uvcvideo
+ID_PATH=pci-0000:0a:00.0-usb-0:1:1.0
+ID_PATH_TAG=pci-0000_0a_00_0-usb-0_1_1_0
+DEVLINKS=/dev/v4l/by-id/usb-Sonix_Technology_Co.__Ltd._USB2.0_CAM1_USB2.0_CAM1-video-index0 /dev/v4l/by-path/pci-0000:0a:00.0-usb-0:1:1.0-video-index0
+CURRENT_TAGS=:seat:uaccess:
+ID_FOR_SEAT=video4linux-pci-0000_0a_00_0-usb-0_1_1_0
+USEC_INITIALIZED=5450564
+run: 'uaccess'

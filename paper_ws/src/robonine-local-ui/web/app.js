@@ -112,6 +112,11 @@ function render() {
   if (legacyBtn && officialBtn) {
     legacyBtn.hidden = !useLegacy
     officialBtn.hidden = Boolean(useLegacy)
+    legacyBtn.disabled = t.active || !state.motionAllowed || !bothConnected
+    legacyBtn.title = t.active ? '遥操作运行中'
+      : (!state.motionAllowed ? '请先在右上角「解锁运动」'
+        : (!bothConnected ? '需要 leader 和 follower 都已连接'
+          : '开始前需先点「释放两臂力矩（leader + follower）」'))
   }
   if (!state.mock && !fw && bothConnected && !window.__fwTried) {
     window.__fwTried = true
@@ -123,7 +128,9 @@ function render() {
   else if (!state.motionAllowed) $('#teleopStart').title = '请先在右上角「解锁运动」'
   else $('#teleopStart').title = ''
   $('#teleopStop').disabled = !t.active
-  $('#teleopLockHint').textContent = state.motionAllowed ? '' : '🔒 只读模式：点击页面右上角「解锁运动」后可开启遥操作（请确保机械臂已固定）。'
+  $('#teleopLockHint').textContent = state.motionAllowed
+    ? '✅ 运动已解锁：确认已点「释放两臂力矩（leader + follower）」后再点「开始 Legacy 遥操作」。'
+    : '🔒 只读模式：点击页面右上角「解锁运动」后可开启遥操作（请确保机械臂已固定）。'
   const fwHint = $('#teleopFwHint')
   const lv = state.roles.leader.avgVoltage, fv = state.roles.follower.avgVoltage
   const swapped = !state.mock && lv !== null && fv !== null && lv > 9 && fv < 8
@@ -214,6 +221,19 @@ function connectEvents() {
   es.onerror = () => { $('#sbError').textContent = 'SSE 连接中断，正在重连…'; setTimeout(() => { es.close(); connectEvents() }, 3000) }
 }
 
+window.addEventListener('error', (e) => {
+  try {
+    const el = document.getElementById('serviceWarn') || document.getElementById('sbError')
+    if (el) { el.textContent = '页面脚本错误：' + (e.message || e.error); el.style.display = '' }
+  } catch {}
+})
+window.addEventListener('unhandledrejection', (e) => {
+  try {
+    const el = document.getElementById('serviceWarn') || document.getElementById('sbError')
+    if (el) { el.textContent = '页面异步错误：' + (e.reason?.message || e.reason); el.style.display = '' }
+  } catch {}
+})
+
 /* ---------- 页面操作 ---------- */
 async function refreshPorts() {
   try {
@@ -231,14 +251,37 @@ async function refreshPorts() {
   } catch (e) { pushLog('端口刷新失败：' + e.message) }
 }
 
+let connBusy = null
 async function doConnect(role) {
+  if (connBusy) return
   const port = $('#port' + cap(role)).value
   if (!port) return alert('请选择串口')
-  try { pushLog(`连接 ${role} → ${port}`); await api('/api/connect', { role, port }) }
-  catch (e) { pushLog(`连接失败：${e.message}`); alert('连接失败：' + e.message) }
+  connBusy = role
+  try {
+    pushLog(`连接 ${role} → ${port}`)
+    const res = await api('/api/connect', { role, port })
+    if (!res.ids || res.ids.length === 0) {
+      pushLog(`⚠ ${role} 串口已打开，但没有发现任何舵机：请检查机械臂电源开关和总线连接`)
+      alert('串口已打开，但总线上没有发现舵机！\n请检查：\n1) 机械臂电源是否打开（从臂 12V、主臂 5V）\n2) 舵机总线插头是否插好\n3) 电源后重新点连接')
+    } else {
+      pushLog(`✅ ${role} 已连接，发现 ${res.ids.length} 个舵机`)
+    }
+    await refreshStateNow()
+  } catch (e) {
+    pushLog(`连接失败：${e.message}`); alert('连接失败：' + e.message)
+    await refreshStateNow().catch(() => {})
+  }
+  finally { connBusy = null }
+}
+async function refreshStateNow() {
+  state = await api('/api/state')
+  render()
 }
 async function doDisconnect(role) {
-  try { await api('/api/disconnect', { role }) } catch (e) { pushLog(e.message) }
+  if (connBusy) return
+  connBusy = role
+  try { await api('/api/disconnect', { role }); await refreshStateNow() } catch (e) { pushLog(e.message) }
+  finally { connBusy = null }
 }
 async function doBackup(role) {
   try { await api('/api/backup', { role }); $('#view-status') && null } catch (e) { alert('备份失败：' + e.message) }
@@ -406,6 +449,7 @@ function renderJointSliders() {
 }
 
 async function ensureViewer() {
+  if (!$('#urdfCanvas')) return
   if (!calPlan) {
     try { calPlan = await api('/api/calibration/plan') } catch (e) { pushLog('校准计划加载失败: ' + e.message); return }
     $('#urdfProgress').textContent = `0/${calPlan.gestures.length}`
@@ -454,6 +498,7 @@ function selectGesture(i, { snap = true, keepAngles = false } = {}) {
 }
 
 function updateCalButtons() {
+  if (!$('#urdfApply')) return
   const g0 = calPlan?.gestures?.[0]
   const canCompute = Boolean(calPlan) && Boolean(g0) && calCaptured.has(g0.id)
   $('#urdfCapture').disabled = calBusy
@@ -553,6 +598,186 @@ async function switchCalRole(role) {
   renderCalGestures(); selectGesture(0, { snap: true, keepAngles: true })
 }
 
+
+
+/* ---------- 逐关节端点标定 ---------- */
+let epTimer = null
+let epData = null
+const epRoleEl = () => ($('#epRole')?.value || 'follower')
+
+async function epRefresh() {
+  try {
+    const d = await api('/api/endpoint/state?role=' + epRoleEl())
+    epData = d
+    renderEndpoint()
+  } catch (e) { const el = $('#epLive'); if (el) el.textContent = '状态读取失败：' + e.message }
+}
+function epStartPoll() {
+  if (epTimer) return
+  epTimer = setInterval(() => { if ($('#view-endpoint')?.classList.contains('active')) epRefresh() }, 300)
+}
+function renderEndpoint() {
+  const d = epData
+  const st = $('#epState'); const live = $('#epLive'); const prog = $('#epProgress'); const res = $('#epResult'); const apply = $('#epApply')
+  if (!st) return
+  if (!d || (!d.active && !d.done)) {
+    st.textContent = '未开始'; st.className = 'pill'
+    if (prog) prog.innerHTML = '<p class="hint">未开始。</p>'
+    if (live) live.textContent = ''
+    if (apply) apply.disabled = true
+    return
+  }
+  st.textContent = d.done ? '已记录，待写入' : '记录中（全部关节已松开）'
+  st.className = 'pill' + (d.done ? ' on' : '')
+  const rows = d.rows || []
+  const table = rows.map(r => {
+    const state = d.done ? '✅ 已记录' : (r.enough ? '✅ 行程足够' : '⏳ 还需再推两端')
+    return `<tr${(!d.done && !r.enough) ? ' style="color:#f0a742"' : ''}><td>M${r.id}</td><td>${state}</td><td>${r.current ?? '-'}</td><td>${r.min ?? '-'}</td><td>${r.max ?? '-'}</td><td>${r.span ?? '-'}</td></tr>`
+  }).join('')
+  if (prog) prog.innerHTML = `<table class="cal"><thead><tr><th>电机</th><th>状态</th><th>当前</th><th>最小</th><th>最大</th><th>行程</th></tr></thead><tbody>${table}</tbody></table>
+    <p class="hint">采样 ${d.samples ?? 0} 次${d.done ? ' · 全部完成，当前姿态已锁住' : (d.allEnough ? ' · 全部关节行程足够，可以点「完成记录并预览」' : ' · 请继续把未达标的关节推到两端（可同时移动其他关节）')}</p>`
+  if (live && !d.done) live.textContent = d.allEnough
+    ? '✅ 6 个关节行程都够了：点「完成记录并预览」。'
+    : '全部关节已松开：逐个把关节推到两端机械限位（端点停 1 秒）；可同时移动其他关节以到达真正极限。'
+  else if (live) live.textContent = '全部关节已记录并锁住当前姿态：检查结果，确认后点「应用端点标定」。'
+  if (d.preview && d.preview.joints) {
+    const p = d.preview.joints
+    const r2 = (d.order || []).map(id => p[id]).filter(Boolean).map(j => `<tr><td>M${j.id}</td><td>[${j.lower}, ${j.upper}]</td><td>${j.span}</td><td>${j.scale}</td><td>${j.expectedScale}</td><td>${j.sign > 0 ? '+1' : '-1'}${j.weakDirection ? '（默认）' : ''}</td><td>${j.referenceResidualDeg}°</td><td>${j.oldCorr} → <b>${j.newCorr}</b></td><td>${j.eepromMin}–${j.eepromMax}</td></tr>`).join('')
+    if (res) res.innerHTML = `<table class="cal"><thead><tr><th>电机</th><th>URDF量程(rad)</th><th>实测行程(计数)</th><th>比例(计数/rad)</th><th>理论值</th><th>方向</th><th>参考残差</th><th>偏移 旧→新</th><th>新 EEPROM 限位</th></tr></thead><tbody>${r2}</tbody></table>
+      <p class="hint">比例应接近 651.9；参考残差反映原手摆参考姿态的误差（单位度）。方向为"计数增加 = URDF 正方向"的符号（+1 表示一致）；M1/M4/M5 参考角接近中点，方向按默认 +1。写入后建议在两端限位核对读数。</p>`
+    if (apply) apply.disabled = false
+  } else {
+    if (res) res.innerHTML = '<p class="hint">6 个关节行程都足够后，点「完成记录并预览」。</p>'
+    if (apply) apply.disabled = true
+  }
+}
+async function epUnlock() {
+  try {
+    const typed = await uiDialog({ title: '解锁运动权限', text: '端点标定需要释放/使能力矩和写 EEPROM。', input: '输入 UNLOCK 确认', required: 'UNLOCK', okText: '解锁' })
+    if (!typed) return
+    await api('/api/safety/unlock', { confirm: 'UNLOCK' })
+    state = await api('/api/state'); render()
+  } catch (e) { alert(e.message) }
+}
+async function epStart() {
+  try {
+    const d = await api('/api/endpoint/start', { role: epRoleEl() })
+    epData = d; epStartPoll(); renderEndpoint()
+  } catch (e) { alert('开始失败：' + e.message) }
+}
+async function epNext() {
+  try {
+    const d = await api('/api/endpoint/next', { role: epRoleEl() })
+    epData = d; renderEndpoint()
+  } catch (e) { alert(e.message) }
+}
+async function epRetry() {
+  try { epData = await api('/api/endpoint/retry', { role: epRoleEl() }); renderEndpoint() } catch (e) { alert(e.message) }
+}
+async function epCancel() {
+  try { await api('/api/endpoint/cancel', { role: epRoleEl() }); pushLog('[端点] 已取消，当前姿态已锁住'); epData = null; renderEndpoint(); await refreshStateNow() } catch (e) { alert(e.message) }
+}
+async function epApply() {
+  if (!state?.motionAllowed) return alert('请先点「解锁运动」')
+  const ok = await uiDialog({ title: '应用端点标定', text: '将按 URDF 限位反算的零点/方向/比例写入偏移与限位 EEPROM。\n写入前会释放全部力矩（请先扶住机械臂）。', input: '输入 APPLY 确认', required: 'APPLY', okText: '写入' })
+  if (!ok) return
+  try {
+    const d = await api('/api/endpoint/apply', { role: epRoleEl(), confirm: 'APPLY' })
+    pushLog('[端点] 标定已写入 ' + epRoleEl())
+    const rows = d.rows.map(r => `<tr><td>M${r.id}</td><td>${r.oldCorr} → ${r.newCorr}</td><td>${r.eepromMin}–${r.eepromMax}</td><td>${r.scale}</td><td>${r.sign > 0 ? '+1' : '-1'}</td><td>${r.referenceResidualDeg}°</td></tr>`).join('')
+    $('#epResult').innerHTML = `<p>✅ 已写入并校验（两臂力矩已释放，请扶住；需要保持请点「恢复两臂力矩」）。</p>
+      <table class="cal"><thead><tr><th>电机</th><th>偏移</th><th>新限位</th><th>比例</th><th>方向</th><th>参考残差</th></tr></thead><tbody>${rows}</tbody></table>`
+    epData = null; $('#epApply').disabled = true; $('#epState').textContent = '已应用'; $('#epState').className = 'pill on'
+  } catch (e) { alert('写入失败：' + e.message) }
+}
+
+/* ---------- 相机（显示 / 抓帧 / 棋盘格标定） ---------- */
+let cameraData = null
+function cameraStreamUrl(undistort) {
+  return '/api/camera/stream?undistort=' + (undistort ? '1' : '0') + '&t=' + Date.now()
+}
+async function loadCameraInfo(force = false) {
+  try {
+    const data = await api('/api/camera/info')
+    cameraData = data
+    const frames = data.frames || []
+    const el = $('#cameraInfo')
+    if (el) {
+      el.textContent = data.device
+        ? `设备：${data.device}  ·  ${data.width}×${data.height} @ ${Math.round(data.fps)}fps  ·  标定帧 ${frames.length} 张`
+        : '未找到可用相机（检查 USB 连接）'
+    }
+    const cnt = $('#cameraFrameCount'); if (cnt) cnt.textContent = '标定帧：' + frames.length
+    const last = frames[frames.length - 1]
+    const thumb = $('#cameraLastFrame')
+    if (thumb) {
+      if (last) { thumb.src = '/api/camera/frame/' + encodeURIComponent(last) + '?t=' + Date.now(); thumb.style.display = '' }
+      else thumb.style.display = 'none'
+    }
+    const st = $('#cameraState')
+    if (st) { st.textContent = data.device ? '已连接' : '未连接'; st.className = 'pill' + (data.device ? ' on' : ' err') }
+  } catch (e) { pushLog('相机信息读取失败: ' + e.message) }
+}
+function openCameraStream() {
+  const img = $('#cameraStream')
+  if (!img) return
+  const undistort = Boolean($('#cameraUndistort')?.checked)
+  img.src = cameraStreamUrl(undistort)
+  const st = $('#cameraState'); if (st) { st.textContent = '画面中'; st.className = 'pill on' }
+}
+function drawChessboard() {
+  const board = $('#cbBoard')?.value || 'charuco'
+  const hint = $('#cbPatternHint')
+  if (hint) hint.textContent = board === 'charuco'
+    ? '使用已打印的 lab ChArUco 板（8×5、方格 35mm、marker 26mm）'
+    : '普通棋盘格：内角点 = 列×行，用屏幕显示或打印均可'
+  const canvas = $('#cbPattern'); if (!canvas) return
+  const cols = Math.max(3, Math.min(20, Number($('#cbCols')?.value) || 9))
+  const rows = Math.max(3, Math.min(20, Number($('#cbRows')?.value) || 6))
+  const sqCols = cols + 1, sqRows = rows + 1
+  const cell = Math.floor(Math.min(canvas.width / sqCols, canvas.height / sqRows))
+  const w = cell * sqCols, h = cell * sqRows
+  const g = canvas.getContext('2d')
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, canvas.width, canvas.height)
+  const ox = Math.floor((canvas.width - w) / 2), oy = Math.floor((canvas.height - h) / 2)
+  for (let r = 0; r < sqRows; r++) for (let c = 0; c < sqCols; c++) {
+    g.fillStyle = (r + c) % 2 ? '#000000' : '#ffffff'
+    g.fillRect(ox + c * cell, oy + r * cell, cell, cell)
+  }
+  g.strokeStyle = '#888'; g.strokeRect(ox, oy, w, h)
+}
+async function cameraSnapshot() {
+  try {
+    const d = await api('/api/camera/snapshot', {})
+    pushLog(`[相机] 已抓拍 ${d.name}（共 ${d.count} 帧）`)
+    await loadCameraInfo()
+  } catch (e) { alert('抓拍失败：' + e.message) }
+}
+async function cameraCalibrate() {
+  const board = $('#cbBoard')?.value || 'charuco'
+  const cols = Number($('#cbCols')?.value) || (board === 'charuco' ? 8 : 9)
+  const rows = Number($('#cbRows')?.value) || (board === 'charuco' ? 5 : 6)
+  const square = Number($('#cbSquare')?.value) || (board === 'charuco' ? 35 : 25)
+  const marker = Number($('#cbMarker')?.value) || 26
+  const dict = $('#cbDict')?.value || 'DICT_4X4_50'
+  const box = $('#cameraCalibResult')
+  try {
+    const d = await api('/api/camera/calibrate', { board, cols, rows, square, marker, dict, minFrames: 6 })
+    const m = d.camera_matrix
+    box.innerHTML = `<p>✅ 标定完成（${d.board}${d.dictionary ? ' / ' + d.dictionary : ''}）：RMS 误差 <b>${d.rms.toFixed(2)}</b> px，使用 ${d.used_frames.length}/${d.total_frames} 帧</p>
+      <p>fx=${m[0][0].toFixed(1)} fy=${m[1][1].toFixed(1)} cx=${m[0][2].toFixed(1)} cy=${m[1][2].toFixed(1)}</p>
+      <p>畸变系数：${d.dist_coeffs.map(x => x.toFixed(3)).join(', ')}</p>
+      <p class="hint">勾选「显示矫正后画面」可查看去畸变效果。</p>`
+    const st = $('#cameraCalibState'); if (st) { st.textContent = '已标定'; st.className = 'pill on' }
+    pushLog(`[相机] 标定完成 RMS=${d.rms.toFixed(2)}`)
+  } catch (e) { box.textContent = '❌ 标定失败：' + e.message }
+}
+async function cameraClearFrames() {
+  if (!confirm('清空所有标定帧？')) return
+  try { await api('/api/camera/frames/clear', {}); await loadCameraInfo(); const box = $('#cameraCalibResult'); if (box) box.textContent = '' }
+  catch (e) { alert(e.message) }
+}
+
 /* ---------- 事件绑定 ---------- */
 $$('#tabs button').forEach(btn => btn.addEventListener('click', () => {
   $$('#tabs button').forEach(b => b.classList.remove('active'))
@@ -560,33 +785,47 @@ $$('#tabs button').forEach(btn => btn.addEventListener('click', () => {
   $$('.view').forEach(v => v.classList.remove('active'))
   $('#view-' + btn.dataset.view).classList.add('active')
   if (btn.dataset.view === 'urdfcal') setTimeout(() => ensureViewer(), 30)
-  if (btn.dataset.view === 'limits') { limitsStartPoll(); limitsRefresh() }
+  if (btn.dataset.view === 'connect') refreshPorts()
+  if (btn.dataset.view === 'camera') { loadCameraInfo(true); drawChessboard(); setTimeout(openCameraStream, 50) }
+  if (btn.dataset.view === 'endpoint') { epStartPoll(); epRefresh() }
 }))
 $$('[data-connect]').forEach(b => b.addEventListener('click', () => doConnect(b.dataset.connect)))
 $$('[data-disconnect]').forEach(b => b.addEventListener('click', () => doDisconnect(b.dataset.disconnect)))
 $$('[data-backup]').forEach(b => b.addEventListener('click', () => doBackup(b.dataset.backup)))
-$('#refreshPorts').addEventListener('click', refreshPorts)
+if ($('#refreshPorts')) $('#refreshPorts').addEventListener('click', refreshPorts)
 if ($('#calStart')) $('#calStart').addEventListener('click', startCalibration)
 if ($('#calEnter')) $('#calEnter').addEventListener('click', calEnter)
 if ($('#calStop')) $('#calStop').addEventListener('click', calStop)
-$('#teleopStart').addEventListener('click', teleopStart)
-$('#teleopStop').addEventListener('click', teleopStop)
-$('#estopTop').addEventListener('click', estop)
-$('#estopMain').addEventListener('click', estop)
-$('#estopTeleop').addEventListener('click', estop)
-$('#clearLogs').addEventListener('click', () => { logLines.length = 0; renderLogs() })
+if ($('#teleopStart')) $('#teleopStart').addEventListener('click', teleopStart)
+if ($('#teleopStop')) $('#teleopStop').addEventListener('click', teleopStop)
+if ($('#estopTop')) $('#estopTop').addEventListener('click', estop)
+if ($('#estopMain')) $('#estopMain').addEventListener('click', estop)
+if ($('#estopTeleop')) $('#estopTeleop').addEventListener('click', estop)
+if ($('#clearLogs')) $('#clearLogs').addEventListener('click', () => { logLines.length = 0; renderLogs() })
 $$('[data-view]').filter(b => ['side','iso','top'].includes(b.dataset.view)).forEach(b => b.addEventListener('click', () => { if (armViewer) armViewer.setView(b.dataset.view) }))
-$('#urdfSavePose').addEventListener('click', () => {
+if ($('#urdfSavePose')) $('#urdfSavePose').addEventListener('click', () => {
   if (!calAngles) return
   localStorage.setItem(poseKey(calRole), JSON.stringify(calAngles))
   pushLog(`已保存 ${calRole} 的显示参考姿态`)
-  alert('已保存为 ' + calRole + ' 的参考姿态显示（仅影响 3D 显示，采集仍以实际舵机读数为准）')
 })
-$('#urdfResetPose').addEventListener('click', () => {
+if ($('#urdfResetPose')) $('#urdfResetPose').addEventListener('click', () => {
   localStorage.removeItem(poseKey(calRole))
   applyAngles(defaultAngles(calRole))
 })
-$('#motionToggle').addEventListener('click', async () => {
+if ($('#epUnlock')) $('#epUnlock').addEventListener('click', epUnlock)
+if ($('#epStart')) $('#epStart').addEventListener('click', epStart)
+if ($('#epNext')) $('#epNext').addEventListener('click', epNext)
+if ($('#epRetry')) $('#epRetry').addEventListener('click', epRetry)
+if ($('#epCancel')) $('#epCancel').addEventListener('click', epCancel)
+if ($('#epApply')) $('#epApply').addEventListener('click', epApply)
+if ($('#epRole')) $('#epRole').addEventListener('change', () => { epData = null; epRefresh(); renderEndpoint() })
+if ($('#cameraSnap')) $('#cameraSnap').addEventListener('click', cameraSnapshot)
+if ($('#cameraReopen')) $('#cameraReopen').addEventListener('click', () => openCameraStream())
+if ($('#cameraUndistort')) $('#cameraUndistort').addEventListener('change', () => openCameraStream())
+if ($('#cbDraw')) $('#cbDraw').addEventListener('click', drawChessboard)
+if ($('#cameraCalibrate')) $('#cameraCalibrate').addEventListener('click', cameraCalibrate)
+if ($('#cameraClearFrames')) $('#cameraClearFrames').addEventListener('click', cameraClearFrames)
+if ($('#motionToggle')) $('#motionToggle').addEventListener('click', async () => {
   if (!state) return
   if (state.mock) return
   try {
@@ -610,31 +849,18 @@ $('#motionToggle').addEventListener('click', async () => {
     pushLog(state.motionAllowed ? '运动权限：已解锁' : '运动权限：只读')
   } catch (e) { pushLog('运动权限操作失败: ' + e.message); alert(e.message) }
 })
-$('#limitsStart').addEventListener('click', limitsStartRecord)
-$('#limitsRelease').addEventListener('click', limitsReleaseTorque)
-$('#limitsPreviewBtn').addEventListener('click', limitsPreviewFn)
-$('#limitsApply').addEventListener('click', limitsApplyFn)
-$('#limitsReset').addEventListener('click', limitsResetFn)
-$('#limitsRole').addEventListener('change', () => { limitsPreviewData = null; $('#limitsApply').disabled = true; limitsRefresh(); limitsPreviewData || ($('#limitsPreviewBox').innerHTML = '<p class="hint">扫完后点「停止并预览」。</p>') })
-$('#teleopLegacyStart').addEventListener('click', async () => {
+if ($('#teleopLegacyStart')) $('#teleopLegacyStart').addEventListener('click', async () => {
   try { await api('/api/teleop/legacy/start', {}); pushLog('[遥操作] Legacy 模式已启动') }
   catch (e) { alert('Legacy 遥操作启动失败：' + e.message) }
 })
-$('#limitsRestore').addEventListener('click', async () => {
-  try {
-    await api('/api/torque/restore', { role: limitsRoleEl() })
-    pushLog('[限位] 已恢复 ' + limitsRoleEl() + ' 力矩')
-    const el = $('#limitsHint'); if (el) el.textContent = '✅ 已恢复 ' + limitsRoleEl() + ' 力矩（保持当前位置）'
-  } catch (e) { const el = $('#limitsHint'); if (el) el.textContent = '❌ 恢复失败：' + e.message }
-})
-$('#teleopRestoreLeader').addEventListener('click', async () => {
+if ($('#teleopRestoreLeader')) $('#teleopRestoreLeader').addEventListener('click', async () => {
   const el = $('#teleopTorqueHint')
   try {
     await api('/api/torque/restore', { role: 'both' }); pushLog('[遥操作] 已恢复两臂力矩')
     if (el) el.textContent = '✅ 两臂力矩已恢复（保持当前位置）'
   } catch (e) { if (el) el.textContent = '❌ 恢复两臂力矩失败：' + e.message }
 })
-$('#teleopReleaseLeader').addEventListener('click', async () => {
+if ($('#teleopReleaseLeader')) $('#teleopReleaseLeader').addEventListener('click', async () => {
   try {
     const r = await api('/api/torque/release', { role: 'both' })
     const bad = []
@@ -646,12 +872,14 @@ $('#teleopReleaseLeader').addEventListener('click', async () => {
 })
 if ($('#urdfPrev')) $('#urdfPrev').addEventListener('click', () => selectGesture(calIndex - 1))
 if ($('#urdfNext')) $('#urdfNext').addEventListener('click', () => selectGesture(calIndex + 1))
-$('#urdfCapture').addEventListener('click', calCaptureCurrent)
-$('#urdfCompute').addEventListener('click', calCompute)
-$('#urdfApply').addEventListener('click', calApply)
-$('#urdfReset').addEventListener('click', calReset)
-$('#urdfRole').addEventListener('change', (e) => { switchCalRole(e.target.value) })
+if ($('#urdfCapture')) $('#urdfCapture').addEventListener('click', calCaptureCurrent)
+if ($('#urdfCompute')) $('#urdfCompute').addEventListener('click', calCompute)
+if ($('#urdfApply')) $('#urdfApply').addEventListener('click', calApply)
+if ($('#urdfReset')) $('#urdfReset').addEventListener('click', calReset)
+if ($('#urdfRole')) $('#urdfRole').addEventListener('change', (e) => { switchCalRole(e.target.value) })
 window.addEventListener('resize', () => { if (armViewer) armViewer._resize() })
+loadCameraInfo().catch(() => {})
+refreshPorts().catch(() => {})
 
 /* ---------- 启动 ---------- */
 refreshPorts()

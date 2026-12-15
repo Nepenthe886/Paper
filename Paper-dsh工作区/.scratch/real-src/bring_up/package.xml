@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>real_bring_up</name>
+  <version>0.1.0</version>
+  <description>
+    SO-ARM101 real follower bring-up: a C++ bridge that drives the physical
+    follower arm (STS3215 servos) so that it mirrors the simulated follower
+    shown by Gazebo/RViz2, a C++ real-camera node that replaces the simulated
+    wrist camera feed in RViz2, udev binding for the camera, and the launch
+    file that starts the simulation, the bridge and the camera together.
+  </description>
+  <maintainer email="nepenthe@example.com">nepenthe</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>ament_index_cpp</depend>
+  <depend>kdl_parser</depend>
+  <depend>urdf</depend>
+  <depend>libopencv-dev</depend>
+
+  <buildtool_depend>rosidl_default_generators</buildtool_depend>
+  <exec_depend>rosidl_default_runtime</exec_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>bring_up</exec_depend>
+
+  <test_depend>ament_cmake_gtest</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+
+  <member_of_group>rosidl_interface_packages</member_of_group>
+</package>

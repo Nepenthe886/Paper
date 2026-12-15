@@ -1,0 +1,2101 @@
+{
+  "timestamp": "2026-12-15T21:41:24+0800",
+  "duration_s": 82.74,
+  "scenarios": [
+    "build",
+    "fixture",
+    "bridge-only",
+    "gazebo",
+    "camera-missing",
+    "full"
+  ],
+  "logs_dir": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws",
+  "summary": {
+    "PASS": 406
+  },
+  "checks": [
+    {
+      "check": "real_bring_up package installed (ros2 pkg prefix)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up"
+    },
+    {
+      "check": "simulation package bring_up installed",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/bring_up"
+    },
+    {
+      "check": "follower_bridge executable installed",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/lib/real_bring_up/follower_bridge"
+    },
+    {
+      "check": "real_camera executable installed",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/lib/real_bring_up/real_camera"
+    },
+    {
+      "check": "installed resource share/real_bring_up/launch/bring_up.launch.py",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/launch/bring_up.launch.py"
+    },
+    {
+      "check": "installed resource share/real_bring_up/config/follower_calibration.yaml",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/follower_calibration.yaml"
+    },
+    {
+      "check": "installed resource share/real_bring_up/config/so101_real.rviz",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/so101_real.rviz"
+    },
+    {
+      "check": "installed resource share/real_bring_up/docs/CALIBRATION.md",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/docs/CALIBRATION.md"
+    },
+    {
+      "check": "installed simulation resource share/bring_up/launch/bring_up.launch.py",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/bring_up/share/bring_up/launch/bring_up.launch.py"
+    },
+    {
+      "check": "installed simulation resource share/bring_up/config/so101.rviz",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/bring_up/share/bring_up/config/so101.rviz"
+    },
+    {
+      "check": "installed simulation resource share/bring_up/robot/so101_new_calib_camera.urdf",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/bring_up/share/bring_up/robot/so101_new_calib_camera.urdf"
+    },
+    {
+      "check": "launch/bring_up.launch.py compiles",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/src/real/bring_up/launch/bring_up.launch.py"
+    },
+    {
+      "check": "build: RViz config has exactly one Image display -> /real_camera/image_raw",
+      "status": "PASS",
+      "detail": "image_displays=1 topic='/real_camera/image_raw' name='Real Wrist Camera'"
+    },
+    {
+      "check": "build: RViz RobotModel -> /robot_description (model kept)",
+      "status": "PASS",
+      "detail": "robot_model_displays=1 topic='/robot_description'"
+    },
+    {
+      "check": "build: RViz fixed frame world, TF + Grid displays present",
+      "status": "PASS",
+      "detail": "fixed='world' tf=1 grid=1"
+    },
+    {
+      "check": "build: RViz config has no /wrist_camera/* topic references",
+      "status": "PASS",
+      "detail": "found=[]"
+    },
+    {
+      "check": "launch declares camera args ['camera_device', 'camera_width', 'camera_height', 'camera_fps', 'camera_frame_id', 'camera_transform', 'camera_mock_image', 'sim_urdf']",
+      "status": "PASS",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "launch uses real_bring_up config/so101_real.rviz for RViz",
+      "status": "PASS",
+      "detail": "reference present"
+    },
+    {
+      "check": "launch forces simulation include rviz:=false + patched urdf",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "launch removes the wrist camera sensor before spawning",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "launch URDF patcher: removes wrist_camera sensor+plugin, valid XML, keeps wrist camera links/joints and other gazebo blocks",
+      "status": "PASS",
+      "detail": "sensor=False plugin=False xml=True links=True joints=True blocks 2->1"
+    },
+    {
+      "check": "launch URDF patcher: no other <sensor> introduced/left",
+      "status": "PASS",
+      "detail": "sensor_tags=False"
+    },
+    {
+      "check": "launch URDF patcher: rejects URDF without a wrist camera sensor block with a clear error",
+      "status": "PASS",
+      "detail": "Expected exactly one <gazebo reference=\"wrist_camera_link\"> block with <sensor name=\"wrist_camera\" type=\"camera\"> in \"/t"
+    },
+    {
+      "check": "udev: 99-soarm101-camera.rules present (source or installed)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-src/bring_up/udev/99-soarm101-camera.rules"
+    },
+    {
+      "check": "udev: active rule binds video4linux index0 05a3:9230 serial USB2.0_CAM1 -> SYMLINK soarm101-camera (MODE 0666/group video)",
+      "status": "PASS",
+      "detail": "rule=SUBSYSTEM==\"video4linux\", KERNEL==\"video*\", ATTR{index}==\"0\", ATTRS{idVendor}==\"05a3\", ATTRS{idProduct}==\"9230\", ATTRS{serial}==\"USB2.0_CAM1\", MODE=\"0666\", GROUP=\"video\", SYMLINK+=\"soarm101-camera\""
+    },
+    {
+      "check": "udev: rule does not touch the serial follower/leader rule or bind soarm101-follower/leader",
+      "status": "PASS",
+      "detail": "active_lines=1"
+    },
+    {
+      "check": "udev: commented USB-port alternative rule documented",
+      "status": "PASS",
+      "detail": "alternatives=1"
+    },
+    {
+      "check": "udev: scripts/setup_camera_udev.sh present (source or installed)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-src/bring_up/scripts/setup_camera_udev.sh"
+    },
+    {
+      "check": "udev: setup_camera_udev.sh passes bash -n",
+      "status": "PASS",
+      "detail": "syntax ok"
+    },
+    {
+      "check": "udev: script installs /etc/udev/rules.d/99-soarm101-camera.rules",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: script reloads rules (udevadm control --reload-rules)",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: script triggers video4linux (udevadm trigger --subsystem-match=video4linux)",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: script verifies /dev/soarm101-camera symlink",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: script checks root (EUID/root guard)",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: script never writes/removes the serial 99-soarm101.rules (only mentions it)",
+      "status": "PASS",
+      "detail": "static check"
+    },
+    {
+      "check": "udev: setup_camera_udev.sh --dry-run exits 0 and names the rule target",
+      "status": "PASS",
+      "detail": "rc=0 out='== DRY RUN: nothing will be changed ==\\nrule source : /home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-src/bring_up/udev/99-soarm101-camera.rules\\nrule target : /etc/udev/rules.d/99-soarm101-camera.rules (mode 0644, roo'"
+    },
+    {
+      "check": "udev: harness did not modify /etc in this session",
+      "status": "PASS",
+      "detail": "target_existed_before=True"
+    },
+    {
+      "check": "follower calibration YAML found",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/follower_calibration.yaml"
+    },
+    {
+      "check": "follower calibration YAML parses (6-entry arrays)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/follower_calibration.yaml"
+    },
+    {
+      "check": "calibration signs == endpoint derivation [+,-,-,+,+,+]",
+      "status": "PASS",
+      "detail": "yaml=[1.0, -1.0, -1.0, 1.0, 1.0, 1.0] expected=[1, -1, -1, 1, 1, 1]"
+    },
+    {
+      "check": "calibration counts_per_radian == unrounded endpoint spans (or JSON-rounded scale)",
+      "status": "PASS",
+      "detail": "yaml=['708.384986405', '677.522302373', '655.621301775', '693.581655670', '689.518107236', '772.971821427'] derived=['708.384986405', '677.522302373', '655.621301775', '693.581655670', '689.518107236', '772.971821427'] maxdiff_unrounded=3.83e-10"
+    },
+    {
+      "check": "calibration reference_counts == 2048 and reference_angles == 0",
+      "status": "PASS",
+      "detail": "ref_counts=[2048.0, 2048.0, 2048.0, 2048.0, 2048.0, 2048.0] ref_angles=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0]"
+    },
+    {
+      "check": "calibration expected_position_corrections == endpoint newCorr [-1563, -1285, 943, -1965, -434, -2027]",
+      "status": "PASS",
+      "detail": "yaml=[-1563, -1285, 943, -1965, -434, -2027]"
+    },
+    {
+      "check": "harness reference constants match live endpoint-follower-2026-12-15T05-50-39.318Z.json",
+      "status": "PASS",
+      "detail": "signs=[1, -1, -1, 1, 1, 1] cpr=['708.384986405', '677.522302373', '655.621301775', '693.581655670', '689.518107236', '772.971821427'] corr=[-1563, -1285, 943, -1965, -434, -2027]"
+    },
+    {
+      "check": "harness EEPROM limits match live limits-follower.json",
+      "status": "PASS",
+      "detail": "live=[(698, 3398), (875, 3220), (950, 3146), (908, 3188), (166, 3997), (1923, 3387)] expected=[(698, 3398), (875, 3220), (950, 3146), (908, 3188), (166, 3997), (1923, 3387)]"
+    },
+    {
+      "check": "tool available: gzserver",
+      "status": "PASS",
+      "detail": "/usr/bin/gzserver"
+    },
+    {
+      "check": "tool available: ros2",
+      "status": "PASS",
+      "detail": "/opt/ros/humble/bin/ros2"
+    },
+    {
+      "check": "fixture parses with poses list",
+      "status": "PASS",
+      "detail": "poses=8"
+    },
+    {
+      "check": "fixture calibration section == harness endpoint-derived constants",
+      "status": "PASS",
+      "detail": "fixture signs=[1.0, -1.0, -1.0, 1.0, 1.0, 1.0] cpr=[708.384986405, 677.522302373, 655.621301775, 693.58165567, 689.518107236, 772.971821427]"
+    },
+    {
+      "check": "all fixture poses match harness oracle exactly (8 poses)",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "fixture targets equal oracle applied with installed calibration YAML",
+      "status": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "bridge-only: preflight completes, all 6 servos seeded and torque enabled",
+      "status": "PASS",
+      "detail": "seed+torque enable (0.3s)"
+    },
+    {
+      "check": "bridge-only: no /joint_states published yet",
+      "status": "PASS",
+      "detail": "joint_states_count=0"
+    },
+    {
+      "check": "bridge-only: before first /joint_states only the seed target (== present) was written; no motion",
+      "status": "PASS",
+      "detail": "present=[2300, 1700, 2200, 1900, 2400, 2100] target=[2300, 1700, 2200, 1900, 2400, 2100] sync_writes=1 torque_writes=6"
+    },
+    {
+      "check": "bridge-only: /real_follower/joint_states readback == mapping(initial present) while holding",
+      "status": "PASS",
+      "detail": "readback=[0.3557387647060123, 0.5136362283295195, -0.23184115523470936, -0.2133851130434411, 0.5105014593612719, 0.06727282749324764]"
+    },
+    {
+      "check": "bridge-only: /real_follower/target_counts reports the seed targets",
+      "status": "PASS",
+      "detail": "target_counts=[2300, 1700, 2200, 1900, 2400, 2100]"
+    },
+    {
+      "check": "bridge-only: initial seeding writes target = current present for all 6 servos BEFORE any torqueEnable write",
+      "status": "PASS",
+      "detail": "seed targets=[2300, 1700, 2200, 1900, 2400, 2100] init_present=[2300, 1700, 2200, 1900, 2400, 2100] seed_t=16867.327272 first_torque_t=16867.330338"
+    },
+    {
+      "check": "bridge-only: 6 torqueEnable=1 WRITE frames were sent after seeding",
+      "status": "PASS",
+      "detail": "torque writes=[(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1)]"
+    },
+    {
+      "check": "bridge-only: presentPosition never moves before the first tracking target (no torque-on jump)",
+      "status": "PASS",
+      "detail": "first_track_t=None bad=[]"
+    },
+    {
+      "check": "bridge-only: PING discovery OK",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: preflight block logged",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: firmware 3.10",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: positionCorrection decoded (corr=-1563)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: positionCorrection decoded (corr=-2027)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: EEPROM limits read (limits=[698,3398])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: EEPROM limits read (limits=[1923,3387])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: configFlags 0x0C",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: positionCorrection calibration check passed",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: torque seeded + enabled, ready for /joint_states tracking",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only[all_zeros]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2048, 2048, 2048, 2048, 2048, 2048] emulator_target=[2048, 2048, 2048, 2048, 2048, 2048] topic=[2048, 2048, 2048, 2048, 2048, 2048] sim_angles=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000']"
+    },
+    {
+      "check": "bridge-only[all_zeros]: targets equal fixture expected counts [2048, 2048, 2048, 2048, 2048, 2048]",
+      "status": "PASS",
+      "detail": "oracle=[2048, 2048, 2048, 2048, 2048, 2048] fixture=[2048, 2048, 2048, 2048, 2048, 2048] sim_angles=['0.000000', '0.000000', '0.000000', '0.000000', '0.000000', '0.000000']"
+    },
+    {
+      "check": "bridge-only[all_zeros]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2048, 2048, 2048, 2048, 2048, 2048] emulator_present=[2048, 2048, 2048, 2048, 2048, 2048] target=[2048, 2048, 2048, 2048, 2048, 2048]"
+    },
+    {
+      "check": "bridge-only[all_zeros]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.000000', '0.000000', '0.000000', '0.000000', '0.000000', '0.000000']"
+    },
+    {
+      "check": "bridge-only[all_zeros]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00000 rad; readback=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000'] sim=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000']"
+    },
+    {
+      "check": "bridge-only[all_zeros]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2048, 2048, 2048, 2048, 2048, 2048] emulator_target=[2048, 2048, 2048, 2048, 2048, 2048]"
+    },
+    {
+      "check": "bridge-only[all_zeros]: written targets == fixture target_counts [2048, 2048, 2048, 2048, 2048, 2048]",
+      "status": "PASS",
+      "detail": "written=[2048, 2048, 2048, 2048, 2048, 2048]"
+    },
+    {
+      "check": "bridge-only[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "bridge-only[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "bridge-only[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "bridge-only[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "bridge-only[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only[mock_pose]: written targets == fixture target_counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "written=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only[pose_2]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2261, 1777, 2179, 2117, 2048, 2434] emulator_target=[2261, 1777, 2179, 2117, 2048, 2434] topic=[2261, 1777, 2179, 2117, 2048, 2434] sim_angles=['0.30000', '0.40000', '-0.20000', '0.10000', '0.00000', '0.50000']"
+    },
+    {
+      "check": "bridge-only[pose_2]: targets equal fixture expected counts [2261, 1777, 2179, 2117, 2048, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2261, 1777, 2179, 2117, 2048, 2434] fixture=[2261, 1777, 2179, 2117, 2048, 2434] sim_angles=['0.300000', '0.400000', '-0.200000', '0.100000', '0.000000', '0.500000']"
+    },
+    {
+      "check": "bridge-only[pose_2]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2261, 1777, 2179, 2117, 2048, 2434] emulator_present=[2261, 1777, 2179, 2117, 2048, 2434] target=[2261, 1777, 2179, 2117, 2048, 2434]"
+    },
+    {
+      "check": "bridge-only[pose_2]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.300684', '0.399987', '-0.199810', '0.099484', '0.000000', '0.499371']"
+    },
+    {
+      "check": "bridge-only[pose_2]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00068 rad; readback=['0.30068', '0.39999', '-0.19981', '0.09948', '0.00000', '0.49937'] sim=['0.30000', '0.40000', '-0.20000', '0.10000', '0.00000', '0.50000']"
+    },
+    {
+      "check": "bridge-only[pose_2]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2261, 1777, 2179, 2117, 2048, 2434] emulator_target=[2261, 1777, 2179, 2117, 2048, 2434]"
+    },
+    {
+      "check": "bridge-only[pose_2]: written targets == fixture target_counts [2261, 1777, 2179, 2117, 2048, 2434]",
+      "status": "PASS",
+      "detail": "written=[2261, 1777, 2179, 2117, 2048, 2434]"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[3350, 3180, 970, 940, 250, 3200] emulator_target=[3350, 3180, 970, 940, 250, 3200] topic=[3350, 3180, 970, 940, 250, 3200] sim_angles=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035']"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: targets equal fixture expected counts [3350, 3180, 970, 940, 250, 3200]",
+      "status": "PASS",
+      "detail": "oracle=[3350, 3180, 970, 940, 250, 3200] fixture=[3350, 3180, 970, 940, 250, 3200] sim_angles=['1.837984', '-1.670794', '1.644242', '-1.597505', '-2.607618', '1.490352']"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[3350, 3180, 970, 940, 250, 3200] emulator_present=[3350, 3180, 970, 940, 250, 3200] target=[3350, 3180, 970, 940, 250, 3200]"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['1.837984', '-1.670794', '1.644242', '-1.597505', '-2.607618', '1.490352']"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00000 rad; readback=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035'] sim=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035']"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[3350, 3180, 970, 940, 250, 3200] emulator_target=[3350, 3180, 970, 940, 250, 3200]"
+    },
+    {
+      "check": "bridge-only[near_travel_extremes]: written targets == fixture target_counts [3350, 3180, 970, 940, 250, 3200]",
+      "status": "PASS",
+      "detail": "written=[3350, 3180, 970, 940, 250, 3200]"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[3398, 875, 950, 3188, 3997, 3387] emulator_target=[3398, 875, 950, 3188, 3997, 3387] topic=[3398, 875, 950, 3188, 3997, 3387] sim_angles=['1.91986', '1.74533', '1.69000', '1.65806', '2.84121', '1.74533']"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: targets equal fixture expected counts [3398, 875, 950, 3188, 3997, 3387]",
+      "status": "PASS",
+      "detail": "oracle=[3398, 875, 950, 3188, 3997, 3387] fixture=[3398, 875, 950, 3188, 3997, 3387] sim_angles=['1.919860', '1.745330', '1.690000', '1.658060', '2.841210', '1.745330']"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[3398, 875, 950, 3188, 3997, 3387] emulator_present=[3398, 875, 950, 3188, 3997, 3387] target=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['1.905743', '1.731308', '1.674747', '1.643642', '2.826612', '1.732275']"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: real follower readback tracks sim follower (max |diff| <= 0.020 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.01525 rad; readback=['1.90574', '1.73131', '1.67475', '1.64364', '2.82661', '1.73228'] sim=['1.91986', '1.74533', '1.69000', '1.65806', '2.84121', '1.74533']"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[3398, 875, 950, 3188, 3997, 3387] emulator_target=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only[urdf_upper_limits]: written targets == fixture target_counts [3398, 875, 950, 3188, 3997, 3387]",
+      "status": "PASS",
+      "detail": "written=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[698, 3220, 3146, 908, 166, 1923] emulator_target=[698, 3220, 3146, 908, 166, 1923] topic=[698, 3220, 3146, 908, 166, 1923] sim_angles=['-1.91986', '-1.74533', '-1.69000', '-1.65806', '-2.74385', '-0.17453']"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: targets equal fixture expected counts [698, 3220, 3146, 908, 166, 1923]",
+      "status": "PASS",
+      "detail": "oracle=[698, 3220, 3146, 908, 166, 1923] fixture=[698, 3220, 3146, 908, 166, 1923] sim_angles=['-1.919860', '-1.745330', '-1.690000', '-1.658060', '-2.743850', '-0.174533']"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[698, 3220, 3146, 908, 166, 1923] emulator_present=[698, 3220, 3146, 908, 166, 1923] target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['-1.905743', '-1.729832', '-1.674747', '-1.643642', '-2.729442', '-0.161714']"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: real follower readback tracks sim follower (max |diff| <= 0.020 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.01550 rad; readback=['-1.90574', '-1.72983', '-1.67475', '-1.64364', '-2.72944', '-0.16171'] sim=['-1.91986', '-1.74533', '-1.69000', '-1.65806', '-2.74385', '-0.17453']"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[698, 3220, 3146, 908, 166, 1923] emulator_target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only[urdf_lower_limits]: written targets == fixture target_counts [698, 3220, 3146, 908, 166, 1923]",
+      "status": "PASS",
+      "detail": "written=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only: last target held after synthetic /joint_states stops",
+      "status": "PASS",
+      "detail": "target=[698, 3220, 3146, 908, 166, 1923] present=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only: only whitelisted bus instructions (PING/READ/SYNC_READ + WRITE/SYNC_WRITE)",
+      "status": "PASS",
+      "detail": "instructions={'PING': 1, 'SYNC_READ': 113, 'SYNC_WRITE': 349, 'WRITE': 6} frames=469"
+    },
+    {
+      "check": "bridge-only: every request frame had a valid checksum",
+      "status": "PASS",
+      "detail": "bad=0"
+    },
+    {
+      "check": "bridge-only: NO EEPROM/settings write, NO out-of-whitelist write, NO protocol violation",
+      "status": "PASS",
+      "detail": "violations=[] out_of_range_targets=[]"
+    },
+    {
+      "check": "bridge-only: all applied writes are whitelisted RAM writes (WRITE 0x28 torqueEnable len 1; SYNC_WRITE 0x29..0x2F len 7, ids 1..6)",
+      "status": "PASS",
+      "detail": "writes=355 bad=[]"
+    },
+    {
+      "check": "bridge-only: torqueEnable writes only ever set 1 (never disable torque)",
+      "status": "PASS",
+      "detail": "n=6 values=[1]"
+    },
+    {
+      "check": "bridge-only: SYNC_WRITE motion regs accel=20 goalVelocity=2000 goalPWM=0 (max_speed=2000, accel=2000, flags 0x0C -> scale 1)",
+      "status": "PASS",
+      "detail": "observed accel=[20] goalVel=[2000] goalPWM=[0]"
+    },
+    {
+      "check": "bridge-only: CH343-style flush handshake used (0x00 after every request)",
+      "status": "PASS",
+      "detail": "flushes=469 requests=469 (one in-flight allowed)"
+    },
+    {
+      "check": "bridge-only: emulator thread reports no error",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "bridge-only: /real_follower/joint_states stamped with wall time (bridge is wall-time, no use_sim_time)",
+      "status": "PASS",
+      "detail": "stamp=1797342013.930 wall=1797342013.983"
+    },
+    {
+      "check": "bridge-only: /real_follower/joint_states telemetry rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 9.0 Hz"
+    },
+    {
+      "check": "bridge-only: /real_follower/target_counts rate >= 10 Hz",
+      "status": "PASS",
+      "detail": "measured 57.3 Hz"
+    },
+    {
+      "check": "log: bridge-only node",
+      "status": "PASS",
+      "detail": "no error lines"
+    },
+    {
+      "check": "bridge-only: timeout hold warning logged after /joint_states stops",
+      "status": "PASS",
+      "detail": "warning present"
+    },
+    {
+      "check": "bridge-only: shutdown log says last target held and torque stays enabled",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only: after shutdown torqueEnable remains 1 on all 6 servos",
+      "status": "PASS",
+      "detail": "torque=[1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "check": "bridge-only: after shutdown targetPosition retains the last commanded target",
+      "status": "PASS",
+      "detail": "target=[698, 3220, 3146, 908, 166, 1923] last=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only: after shutdown presentPosition == last target (arm holds pose)",
+      "status": "PASS",
+      "detail": "present=[698, 3220, 3146, 908, 166, 1923] target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only: no torque-disable (0x28=0) write ever occurred",
+      "status": "PASS",
+      "detail": "values=[1]"
+    },
+    {
+      "check": "bridge-only: no processes left after shutdown",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "bridge-only(immediate): preflight completes, all 6 servos seeded and torque enabled",
+      "status": "PASS",
+      "detail": "seed+torque enable (0.3s)"
+    },
+    {
+      "check": "bridge-only(immediate): no /joint_states published yet",
+      "status": "PASS",
+      "detail": "joint_states_count=0"
+    },
+    {
+      "check": "bridge-only(immediate): before first /joint_states only the seed target (== present) was written; no motion",
+      "status": "PASS",
+      "detail": "present=[2300, 1700, 2200, 1900, 2400, 2100] target=[2300, 1700, 2200, 1900, 2400, 2100] sync_writes=1 torque_writes=6"
+    },
+    {
+      "check": "bridge-only(immediate): /real_follower/joint_states readback == mapping(initial present) while holding",
+      "status": "PASS",
+      "detail": "readback=[0.3557387647060123, 0.5136362283295195, -0.23184115523470936, -0.2133851130434411, 0.5105014593612719, 0.06727282749324764]"
+    },
+    {
+      "check": "bridge-only(immediate): /real_follower/target_counts reports the seed targets",
+      "status": "PASS",
+      "detail": "target_counts=[2300, 1700, 2200, 1900, 2400, 2100]"
+    },
+    {
+      "check": "bridge-only(immediate): initial seeding writes target = current present for all 6 servos BEFORE any torqueEnable write",
+      "status": "PASS",
+      "detail": "seed targets=[2300, 1700, 2200, 1900, 2400, 2100] init_present=[2300, 1700, 2200, 1900, 2400, 2100] seed_t=16881.320737 first_torque_t=16881.323812"
+    },
+    {
+      "check": "bridge-only(immediate): 6 torqueEnable=1 WRITE frames were sent after seeding",
+      "status": "PASS",
+      "detail": "torque writes=[(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1)]"
+    },
+    {
+      "check": "bridge-only(immediate): presentPosition never moves before the first tracking target (no torque-on jump)",
+      "status": "PASS",
+      "detail": "first_track_t=None bad=[]"
+    },
+    {
+      "check": "bridge-only(immediate): PING discovery OK",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): preflight block logged",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): firmware 3.10",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): positionCorrection decoded (corr=-1563)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): positionCorrection decoded (corr=-2027)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): EEPROM limits read (limits=[698,3398])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): EEPROM limits read (limits=[1923,3387])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): configFlags 0x0C",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): positionCorrection calibration check passed",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): torque seeded + enabled, ready for /joint_states tracking",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only(immediate)[mock_pose]: written targets == fixture target_counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "written=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[3398, 875, 950, 3188, 3997, 3387] emulator_target=[3398, 875, 950, 3188, 3997, 3387] topic=[3398, 875, 950, 3188, 3997, 3387] sim_angles=['1.91986', '1.74533', '1.69000', '1.65806', '2.84121', '1.74533']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: targets equal fixture expected counts [3398, 875, 950, 3188, 3997, 3387]",
+      "status": "PASS",
+      "detail": "oracle=[3398, 875, 950, 3188, 3997, 3387] fixture=[3398, 875, 950, 3188, 3997, 3387] sim_angles=['1.919860', '1.745330', '1.690000', '1.658060', '2.841210', '1.745330']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[3398, 875, 950, 3188, 3997, 3387] emulator_present=[3398, 875, 950, 3188, 3997, 3387] target=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['1.905743', '1.731308', '1.674747', '1.643642', '2.826612', '1.732275']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: real follower readback tracks sim follower (max |diff| <= 0.020 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.01525 rad; readback=['1.90574', '1.73131', '1.67475', '1.64364', '2.82661', '1.73228'] sim=['1.91986', '1.74533', '1.69000', '1.65806', '2.84121', '1.74533']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[3398, 875, 950, 3188, 3997, 3387] emulator_target=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_upper_limits]: written targets == fixture target_counts [3398, 875, 950, 3188, 3997, 3387]",
+      "status": "PASS",
+      "detail": "written=[3398, 875, 950, 3188, 3997, 3387]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[698, 3220, 3146, 908, 166, 1923] emulator_target=[698, 3220, 3146, 908, 166, 1923] topic=[698, 3220, 3146, 908, 166, 1923] sim_angles=['-1.91986', '-1.74533', '-1.69000', '-1.65806', '-2.74385', '-0.17453']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: targets equal fixture expected counts [698, 3220, 3146, 908, 166, 1923]",
+      "status": "PASS",
+      "detail": "oracle=[698, 3220, 3146, 908, 166, 1923] fixture=[698, 3220, 3146, 908, 166, 1923] sim_angles=['-1.919860', '-1.745330', '-1.690000', '-1.658060', '-2.743850', '-0.174533']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[698, 3220, 3146, 908, 166, 1923] emulator_present=[698, 3220, 3146, 908, 166, 1923] target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['-1.905743', '-1.729832', '-1.674747', '-1.643642', '-2.729442', '-0.161714']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: real follower readback tracks sim follower (max |diff| <= 0.020 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.01550 rad; readback=['-1.90574', '-1.72983', '-1.67475', '-1.64364', '-2.72944', '-0.16171'] sim=['-1.91986', '-1.74533', '-1.69000', '-1.65806', '-2.74385', '-0.17453']"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[698, 3220, 3146, 908, 166, 1923] emulator_target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only(immediate)[urdf_lower_limits]: written targets == fixture target_counts [698, 3220, 3146, 908, 166, 1923]",
+      "status": "PASS",
+      "detail": "written=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only(immediate): only whitelisted bus instructions (PING/READ/SYNC_READ + WRITE/SYNC_WRITE)",
+      "status": "PASS",
+      "detail": "instructions={'PING': 1, 'SYNC_READ': 54, 'SYNC_WRITE': 175, 'WRITE': 6} frames=236"
+    },
+    {
+      "check": "bridge-only(immediate): every request frame had a valid checksum",
+      "status": "PASS",
+      "detail": "bad=0"
+    },
+    {
+      "check": "bridge-only(immediate): NO EEPROM/settings write, NO out-of-whitelist write, NO protocol violation",
+      "status": "PASS",
+      "detail": "violations=[] out_of_range_targets=[]"
+    },
+    {
+      "check": "bridge-only(immediate): all applied writes are whitelisted RAM writes (WRITE 0x28 torqueEnable len 1; SYNC_WRITE 0x29..0x2F len 7, ids 1..6)",
+      "status": "PASS",
+      "detail": "writes=181 bad=[]"
+    },
+    {
+      "check": "bridge-only(immediate): torqueEnable writes only ever set 1 (never disable torque)",
+      "status": "PASS",
+      "detail": "n=6 values=[1]"
+    },
+    {
+      "check": "bridge-only(immediate): SYNC_WRITE motion regs accel=20 goalVelocity=2000 goalPWM=0 (max_speed=2000, accel=2000, flags 0x0C -> scale 1)",
+      "status": "PASS",
+      "detail": "observed accel=[20] goalVel=[2000] goalPWM=[0]"
+    },
+    {
+      "check": "bridge-only(immediate): CH343-style flush handshake used (0x00 after every request)",
+      "status": "PASS",
+      "detail": "flushes=236 requests=236 (one in-flight allowed)"
+    },
+    {
+      "check": "bridge-only(immediate): emulator thread reports no error",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "bridge-only(immediate): /real_follower/joint_states stamped with wall time (bridge is wall-time, no use_sim_time)",
+      "status": "PASS",
+      "detail": "stamp=1797342021.524 wall=1797342021.635"
+    },
+    {
+      "check": "bridge-only(immediate): /real_follower/joint_states telemetry rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 9.4 Hz"
+    },
+    {
+      "check": "bridge-only(immediate): /real_follower/target_counts rate >= 10 Hz",
+      "status": "PASS",
+      "detail": "measured 56.0 Hz"
+    },
+    {
+      "check": "log: bridge-only(immediate) node",
+      "status": "PASS",
+      "detail": "no error lines"
+    },
+    {
+      "check": "bridge-only(immediate): shutdown log says last target held and torque stays enabled",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "bridge-only(immediate): after shutdown torqueEnable remains 1 on all 6 servos",
+      "status": "PASS",
+      "detail": "torque=[1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "check": "bridge-only(immediate): after shutdown targetPosition retains the last commanded target",
+      "status": "PASS",
+      "detail": "target=[698, 3220, 3146, 908, 166, 1923] last=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only(immediate): after shutdown presentPosition == last target (arm holds pose)",
+      "status": "PASS",
+      "detail": "present=[698, 3220, 3146, 908, 166, 1923] target=[698, 3220, 3146, 908, 166, 1923]"
+    },
+    {
+      "check": "bridge-only(immediate): no torque-disable (0x28=0) write ever occurred",
+      "status": "PASS",
+      "detail": "values=[1]"
+    },
+    {
+      "check": "bridge-only(immediate): no processes left after shutdown",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "gazebo: follower_bridge preflight + seed + torque enable",
+      "status": "PASS",
+      "detail": "bridge ready on PTY (0.4s)"
+    },
+    {
+      "check": "gazebo: full stack up (description, /clock, sim+real joint states, counts, TF, real camera via mock image)",
+      "status": "PASS",
+      "detail": "stack up (1.3s)"
+    },
+    {
+      "check": "gazebo: expected topics present",
+      "status": "PASS",
+      "detail": "missing=[]"
+    },
+    {
+      "check": "gazebo: leader/obsolete topics absent",
+      "status": "PASS",
+      "detail": "unexpected=[]"
+    },
+    {
+      "check": "gazebo: topic message types",
+      "status": "PASS",
+      "detail": "mismatches=[]"
+    },
+    {
+      "check": "gazebo: /robot_description is the simulation follower URDF (patched copy, robot name kept)",
+      "status": "PASS",
+      "detail": "len=24888"
+    },
+    {
+      "check": "gazebo: /wrist_camera/* topics absent from ros2 topic list (no simulated camera publisher)",
+      "status": "PASS",
+      "detail": "found=[]"
+    },
+    {
+      "check": "gazebo: /real_camera/image_raw + camera_info are the only camera topics listed",
+      "status": "PASS",
+      "detail": "camera topics=['/real_camera/camera_info', '/real_camera/image_raw']"
+    },
+    {
+      "check": "gazebo: /robot_description has NO wrist camera <sensor>/plugin (spawned+RSP URDF is the patched one)",
+      "status": "PASS",
+      "detail": "sensor=False plugin=False"
+    },
+    {
+      "check": "gazebo: /robot_description still keeps wrist_camera_link + wrist_camera_mount_link (meshes/model kept)",
+      "status": "PASS",
+      "detail": "links_present=True/True"
+    },
+    {
+      "check": "gazebo: wrist camera links still in TF tree (mount + camera link)",
+      "status": "PASS",
+      "detail": "mount=True link=True"
+    },
+    {
+      "check": "gazebo: launch log has no wrist-camera plugin/topic errors",
+      "status": "PASS",
+      "detail": "lines=[]"
+    },
+    {
+      "check": "gazebo: PING discovery OK",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: preflight block logged",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: firmware 3.10",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: positionCorrection decoded (corr=-1563)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: positionCorrection decoded (corr=-2027)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: EEPROM limits read (limits=[698,3398])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: EEPROM limits read (limits=[1923,3387])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: configFlags 0x0C",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: positionCorrection calibration check passed",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: torque seeded + enabled, ready for /joint_states tracking",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: received first sim /joint_states",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: tracking simulation follower",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: follower TF tree matches simulation URDF (parent + /tf vs /tf_static)",
+      "status": "PASS",
+      "detail": "missing=[] wrong_parent=[] wrong_source=[]"
+    },
+    {
+      "check": "gazebo: no leader/* TF frames (leader pipeline removed)",
+      "status": "PASS",
+      "detail": "leader frames=[]"
+    },
+    {
+      "check": "gazebo: world has exactly one root (base_link)",
+      "status": "PASS",
+      "detail": "world children=['base_link']"
+    },
+    {
+      "check": "gazebo: static TF world->base_link is identity (URDF world_joint)",
+      "status": "PASS",
+      "detail": "parent=world xyz=(0.000000, 0.000000, 0.000000)"
+    },
+    {
+      "check": "gazebo: follower TF stamped in current sim time (lag<0.5 s)",
+      "status": "PASS",
+      "detail": "newest=0.490000 clock=0.500000 lag=0.010s"
+    },
+    {
+      "check": "gazebo: tf2 world->moving_jaw_so101_v1_link reachable",
+      "status": "PASS",
+      "detail": "stamp=0.490"
+    },
+    {
+      "check": "gazebo: tf2 lookup at latest sim /joint_states stamp succeeds",
+      "status": "PASS",
+      "detail": "query=0.440000 stamp=0.440000"
+    },
+    {
+      "check": "gazebo: sim /joint_states stamped with current sim time (/clock)",
+      "status": "PASS",
+      "detail": "stamp=0.490000 clock=0.500000 lag=0.010s"
+    },
+    {
+      "check": "gazebo: /real_follower/joint_states stamped with wall time (bridge is wall-time, no use_sim_time)",
+      "status": "PASS",
+      "detail": "stamp=1797342027.063 wall=1797342028.729"
+    },
+    {
+      "check": "gazebo: sim /joint_states rate >= 10 Hz",
+      "status": "PASS",
+      "detail": "measured 49.4 Hz"
+    },
+    {
+      "check": "gazebo: /clock rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 10.0 Hz"
+    },
+    {
+      "check": "gazebo: /real_follower/joint_states telemetry rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 9.1 Hz"
+    },
+    {
+      "check": "gazebo: /real_follower/servo_counts telemetry rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 9.1 Hz"
+    },
+    {
+      "check": "gazebo: /real_follower/target_counts rate (control loop) >= 10 Hz",
+      "status": "PASS",
+      "detail": "measured 50.0 Hz"
+    },
+    {
+      "check": "gazebo: /real_camera/image_raw is rgb8 640x480, step=1920, bigendian=0, data=921600 bytes",
+      "status": "PASS",
+      "detail": "encoding=rgb8 640x480 step=1920 bigendian=0 bytes=921600"
+    },
+    {
+      "check": "gazebo: image frame_id == wrist_camera_link",
+      "status": "PASS",
+      "detail": "frame_id='wrist_camera_link'"
+    },
+    {
+      "check": "gazebo: published image pixels match the mock quadrants/markers (orientation + colour; max channel mean diff <= 35)",
+      "status": "PASS",
+      "detail": "worst=0.0; TL red exp=(220, 40, 40) got=(220,40,40); TR green exp=(40, 200, 40) got=(40,200,40); BL blue exp=(40, 40, 220) got=(40,40,220); BR yellow exp=(220, 220, 40) got=(220,220,40); center white exp=(245, 245, 245) got=(245,245,245); center black exp=(10, 10, 10) got=(10,10,10)"
+    },
+    {
+      "check": "gazebo: camera_info 640x480, frame_id wrist_camera_link",
+      "status": "PASS",
+      "detail": "width=640 height=480 frame_id='wrist_camera_link'"
+    },
+    {
+      "check": "gazebo: camera_info stamp matches image stamp",
+      "status": "PASS",
+      "detail": "delta=-0.033s"
+    },
+    {
+      "check": "gazebo: camera image/info stamped with system (wall) time, current",
+      "status": "PASS",
+      "detail": "stamp=1797342030.929 wall=1797342030.930"
+    },
+    {
+      "check": "gazebo: /real_camera/image_raw rate >= 5 Hz (requested 30 fps)",
+      "status": "PASS",
+      "detail": "measured image 30.0 Hz, camera_info 30.0 Hz"
+    },
+    {
+      "check": "gazebo: /real_camera/camera_info rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 30.0 Hz"
+    },
+    {
+      "check": "gazebo: initial seeding writes target = current present for all 6 servos BEFORE any torqueEnable write",
+      "status": "PASS",
+      "detail": "seed targets=[2300, 1700, 2200, 1900, 2400, 2100] init_present=[2300, 1700, 2200, 1900, 2400, 2100] seed_t=16890.676506 first_torque_t=16890.679581"
+    },
+    {
+      "check": "gazebo: 6 torqueEnable=1 WRITE frames were sent after seeding",
+      "status": "PASS",
+      "detail": "torque writes=[(1, 1), (2, 1), (3, 1), (4, 1), (5, 1), (6, 1)]"
+    },
+    {
+      "check": "gazebo: presentPosition never moves before the first tracking target (no torque-on jump)",
+      "status": "PASS",
+      "detail": "first_track_t=16891.534502 bad=[]"
+    },
+    {
+      "check": "gazebo: first tracking target was written only after the first sim /joint_states was received",
+      "status": "PASS",
+      "detail": "first_sim_t=16891.529 first_track_t=16891.535"
+    },
+    {
+      "check": "gazebo: initial sim pose ~0 -> targets [2048]*6",
+      "status": "PASS",
+      "detail": "initial tracking (0.0s)"
+    },
+    {
+      "check": "gazebo[all_zeros]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2048, 2048, 2048, 2048, 2048, 2048] emulator_target=[2048, 2048, 2048, 2048, 2048, 2048] topic=[2048, 2048, 2048, 2048, 2048, 2048] sim_angles=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000']"
+    },
+    {
+      "check": "gazebo[all_zeros]: targets equal fixture expected counts [2048, 2048, 2048, 2048, 2048, 2048]",
+      "status": "PASS",
+      "detail": "oracle=[2048, 2048, 2048, 2048, 2048, 2048] fixture=[2048, 2048, 2048, 2048, 2048, 2048] sim_angles=['0.000000', '0.000000', '0.000000', '0.000000', '0.000000', '0.000000']"
+    },
+    {
+      "check": "gazebo[all_zeros]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2048, 2048, 2048, 2048, 2048, 2048] emulator_present=[2048, 2048, 2048, 2048, 2048, 2048] target=[2048, 2048, 2048, 2048, 2048, 2048]"
+    },
+    {
+      "check": "gazebo[all_zeros]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.000000', '0.000000', '0.000000', '0.000000', '0.000000', '0.000000']"
+    },
+    {
+      "check": "gazebo[all_zeros]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00000 rad; readback=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000'] sim=['0.00000', '0.00000', '0.00000', '0.00000', '0.00000', '0.00000']"
+    },
+    {
+      "check": "gazebo[all_zeros]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2048, 2048, 2048, 2048, 2048, 2048] emulator_target=[2048, 2048, 2048, 2048, 2048, 2048]"
+    },
+    {
+      "check": "gazebo[mock_pose]: simulated follower converged to commanded pose",
+      "status": "PASS",
+      "detail": "maxerr=0.0000 after 0.0s sim=['0.3500', '0.2500', '-0.4500', '0.3000', '0.2000', '0.5000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "gazebo[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo[pose_2]: simulated follower converged to commanded pose",
+      "status": "PASS",
+      "detail": "maxerr=0.0000 after 0.0s sim=['0.3000', '0.4000', '-0.2000', '0.1000', '-0.0000', '0.5000']"
+    },
+    {
+      "check": "gazebo[pose_2]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2261, 1777, 2179, 2117, 2048, 2434] emulator_target=[2261, 1777, 2179, 2117, 2048, 2434] topic=[2261, 1777, 2179, 2117, 2048, 2434] sim_angles=['0.30000', '0.40000', '-0.20000', '0.10000', '0.00000', '0.50000']"
+    },
+    {
+      "check": "gazebo[pose_2]: targets equal fixture expected counts [2261, 1777, 2179, 2117, 2048, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2261, 1777, 2179, 2117, 2048, 2434] fixture=[2261, 1777, 2179, 2117, 2048, 2434] sim_angles=['0.300000', '0.400000', '-0.200000', '0.100000', '0.000000', '0.500000']"
+    },
+    {
+      "check": "gazebo[pose_2]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2261, 1777, 2179, 2117, 2048, 2434] emulator_present=[2261, 1777, 2179, 2117, 2048, 2434] target=[2261, 1777, 2179, 2117, 2048, 2434]"
+    },
+    {
+      "check": "gazebo[pose_2]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.300684', '0.399987', '-0.199810', '0.099484', '0.000000', '0.499371']"
+    },
+    {
+      "check": "gazebo[pose_2]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00068 rad; readback=['0.30068', '0.39999', '-0.19981', '0.09948', '0.00000', '0.49937'] sim=['0.30000', '0.40000', '-0.20000', '0.10000', '0.00000', '0.50000']"
+    },
+    {
+      "check": "gazebo[pose_2]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2261, 1777, 2179, 2117, 2048, 2434] emulator_target=[2261, 1777, 2179, 2117, 2048, 2434]"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: simulated follower converged to commanded pose",
+      "status": "PASS",
+      "detail": "maxerr=0.0000 after 0.0s sim=['1.8380', '-1.6708', '1.6442', '-1.5975', '-2.6076', '1.4904']"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[3350, 3180, 970, 940, 250, 3200] emulator_target=[3350, 3180, 970, 940, 250, 3200] topic=[3350, 3180, 970, 940, 250, 3200] sim_angles=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035']"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: targets equal fixture expected counts [3350, 3180, 970, 940, 250, 3200]",
+      "status": "PASS",
+      "detail": "oracle=[3350, 3180, 970, 940, 250, 3200] fixture=[3350, 3180, 970, 940, 250, 3200] sim_angles=['1.837984', '-1.670794', '1.644242', '-1.597505', '-2.607618', '1.490352']"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[3350, 3180, 970, 940, 250, 3200] emulator_present=[3350, 3180, 970, 940, 250, 3200] target=[3350, 3180, 970, 940, 250, 3200]"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['1.837984', '-1.670794', '1.644242', '-1.597505', '-2.607618', '1.490352']"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00000 rad; readback=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035'] sim=['1.83798', '-1.67079', '1.64424', '-1.59750', '-2.60762', '1.49035']"
+    },
+    {
+      "check": "gazebo[near_travel_extremes]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[3350, 3180, 970, 940, 250, 3200] emulator_target=[3350, 3180, 970, 940, 250, 3200]"
+    },
+    {
+      "check": "gazebo[mock_pose]: simulated follower converged to commanded pose",
+      "status": "PASS",
+      "detail": "maxerr=0.0000 after 0.0s sim=['0.3500', '0.2500', '-0.4500', '0.3000', '0.2000', '0.5000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "gazebo[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "gazebo[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo: only whitelisted bus instructions (PING/READ/SYNC_READ + WRITE/SYNC_WRITE)",
+      "status": "PASS",
+      "detail": "instructions={'PING': 1, 'SYNC_READ': 150, 'SYNC_WRITE': 749, 'WRITE': 6} frames=906"
+    },
+    {
+      "check": "gazebo: every request frame had a valid checksum",
+      "status": "PASS",
+      "detail": "bad=0"
+    },
+    {
+      "check": "gazebo: NO EEPROM/settings write, NO out-of-whitelist write, NO protocol violation",
+      "status": "PASS",
+      "detail": "violations=[] out_of_range_targets=[]"
+    },
+    {
+      "check": "gazebo: all applied writes are whitelisted RAM writes (WRITE 0x28 torqueEnable len 1; SYNC_WRITE 0x29..0x2F len 7, ids 1..6)",
+      "status": "PASS",
+      "detail": "writes=755 bad=[]"
+    },
+    {
+      "check": "gazebo: torqueEnable writes only ever set 1 (never disable torque)",
+      "status": "PASS",
+      "detail": "n=6 values=[1]"
+    },
+    {
+      "check": "gazebo: SYNC_WRITE motion regs accel=20 goalVelocity=2000 goalPWM=0 (max_speed=2000, accel=2000, flags 0x0C -> scale 1)",
+      "status": "PASS",
+      "detail": "observed accel=[20] goalVel=[2000] goalPWM=[0]"
+    },
+    {
+      "check": "gazebo: CH343-style flush handshake used (0x00 after every request)",
+      "status": "PASS",
+      "detail": "flushes=906 requests=906 (one in-flight allowed)"
+    },
+    {
+      "check": "gazebo: emulator thread reports no error",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "gazebo: /real_follower/joint_states telemetry rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 8.9 Hz"
+    },
+    {
+      "check": "gazebo: /real_follower/target_counts rate >= 10 Hz",
+      "status": "PASS",
+      "detail": "measured 50.0 Hz"
+    },
+    {
+      "check": "log: gazebo launch",
+      "status": "PASS",
+      "detail": "no error lines"
+    },
+    {
+      "check": "gazebo: shutdown log says last target held and torque stays enabled",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "gazebo: after shutdown torqueEnable remains 1 on all 6 servos",
+      "status": "PASS",
+      "detail": "torque=[1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "check": "gazebo: after shutdown targetPosition retains the last commanded target",
+      "status": "PASS",
+      "detail": "target=[2296, 1879, 2343, 2256, 2186, 2434] last=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo: after shutdown presentPosition == last target (arm holds pose)",
+      "status": "PASS",
+      "detail": "present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "gazebo: no torque-disable (0x28=0) write ever occurred",
+      "status": "PASS",
+      "detail": "values=[1]"
+    },
+    {
+      "check": "gazebo: no processes left after shutdown",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "camera-missing: follower_bridge preflight + seed + torque enable",
+      "status": "PASS",
+      "detail": "bridge ready on PTY (0.4s)"
+    },
+    {
+      "check": "camera-missing: simulation + follower + real_camera process all up",
+      "status": "PASS",
+      "detail": "stack up (1.0s)"
+    },
+    {
+      "check": "camera-missing: real_camera process still alive (retrying)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/lib/real_bring"
+    },
+    {
+      "check": "camera-missing: launch still alive (no crash)",
+      "status": "PASS",
+      "detail": "rc=None"
+    },
+    {
+      "check": "camera-missing: real_camera logs clear retry warning for the missing device",
+      "status": "PASS",
+      "detail": "warning present"
+    },
+    {
+      "check": "camera-missing: warning names udev install / camera_device fallback",
+      "status": "PASS",
+      "detail": "hint present"
+    },
+    {
+      "check": "camera-missing: real_camera startup log announces USB camera mode",
+      "status": "PASS",
+      "detail": "startup line present"
+    },
+    {
+      "check": "camera-missing: NO /real_camera/image_raw messages while absent",
+      "status": "PASS",
+      "detail": "count=0"
+    },
+    {
+      "check": "camera-missing: NO /real_camera/camera_info messages while absent",
+      "status": "PASS",
+      "detail": "count=0"
+    },
+    {
+      "check": "camera-missing: /wrist_camera/* topics absent from ros2 topic list (no simulated camera publisher)",
+      "status": "PASS",
+      "detail": "found=[]"
+    },
+    {
+      "check": "camera-missing: /real_camera/image_raw + camera_info are the only camera topics listed",
+      "status": "PASS",
+      "detail": "camera topics=['/real_camera/camera_info', '/real_camera/image_raw']"
+    },
+    {
+      "check": "camera-missing: /robot_description has NO wrist camera <sensor>/plugin (spawned+RSP URDF is the patched one)",
+      "status": "PASS",
+      "detail": "sensor=False plugin=False"
+    },
+    {
+      "check": "camera-missing: /robot_description still keeps wrist_camera_link + wrist_camera_mount_link (meshes/model kept)",
+      "status": "PASS",
+      "detail": "links_present=True/True"
+    },
+    {
+      "check": "camera-missing: wrist camera links still in TF tree (mount + camera link)",
+      "status": "PASS",
+      "detail": "mount=True link=True"
+    },
+    {
+      "check": "camera-missing: launch log has no wrist-camera plugin/topic errors",
+      "status": "PASS",
+      "detail": "lines=[]"
+    },
+    {
+      "check": "camera-missing: PING discovery OK",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: preflight block logged",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: firmware 3.10",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: positionCorrection decoded (corr=-1563)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: positionCorrection decoded (corr=-2027)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: EEPROM limits read (limits=[698,3398])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: EEPROM limits read (limits=[1923,3387])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: configFlags 0x0C",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: positionCorrection calibration check passed",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: torque seeded + enabled, ready for /joint_states tracking",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: received first sim /joint_states",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: tracking simulation follower",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: simulation follower still follows /joint_commands",
+      "status": "PASS",
+      "detail": "elapsed=0.0s"
+    },
+    {
+      "check": "camera-missing[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "camera-missing[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "camera-missing[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "camera-missing[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "camera-missing[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "camera-missing[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "camera-missing: only whitelisted bus instructions (PING/READ/SYNC_READ + WRITE/SYNC_WRITE)",
+      "status": "PASS",
+      "detail": "instructions={'PING': 1, 'SYNC_READ': 92, 'SYNC_WRITE': 430, 'WRITE': 6} frames=529"
+    },
+    {
+      "check": "camera-missing: every request frame had a valid checksum",
+      "status": "PASS",
+      "detail": "bad=0"
+    },
+    {
+      "check": "camera-missing: NO EEPROM/settings write, NO out-of-whitelist write, NO protocol violation",
+      "status": "PASS",
+      "detail": "violations=[] out_of_range_targets=[]"
+    },
+    {
+      "check": "camera-missing: all applied writes are whitelisted RAM writes (WRITE 0x28 torqueEnable len 1; SYNC_WRITE 0x29..0x2F len 7, ids 1..6)",
+      "status": "PASS",
+      "detail": "writes=436 bad=[]"
+    },
+    {
+      "check": "camera-missing: torqueEnable writes only ever set 1 (never disable torque)",
+      "status": "PASS",
+      "detail": "n=6 values=[1]"
+    },
+    {
+      "check": "camera-missing: SYNC_WRITE motion regs accel=20 goalVelocity=2000 goalPWM=0 (max_speed=2000, accel=2000, flags 0x0C -> scale 1)",
+      "status": "PASS",
+      "detail": "observed accel=[20] goalVel=[2000] goalPWM=[0]"
+    },
+    {
+      "check": "camera-missing: CH343-style flush handshake used (0x00 after every request)",
+      "status": "PASS",
+      "detail": "flushes=529 requests=529 (one in-flight allowed)"
+    },
+    {
+      "check": "camera-missing: emulator thread reports no error",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "log: camera-missing launch",
+      "status": "PASS",
+      "detail": "no error lines"
+    },
+    {
+      "check": "camera-missing: shutdown log says last target held and torque stays enabled",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "camera-missing: after shutdown torqueEnable remains 1 on all 6 servos",
+      "status": "PASS",
+      "detail": "torque=[1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "check": "camera-missing: after shutdown targetPosition retains the last commanded target",
+      "status": "PASS",
+      "detail": "target=[2296, 1879, 2343, 2256, 2186, 2434] last=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "camera-missing: after shutdown presentPosition == last target (arm holds pose)",
+      "status": "PASS",
+      "detail": "present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "camera-missing: no torque-disable (0x28=0) write ever occurred",
+      "status": "PASS",
+      "detail": "values=[1]"
+    },
+    {
+      "check": "camera-missing: no processes left after shutdown",
+      "status": "PASS",
+      "detail": "[]"
+    },
+    {
+      "check": "full: Gazebo + bridge + RViz2 + real camera up",
+      "status": "PASS",
+      "detail": "stack up (1.3s)"
+    },
+    {
+      "check": "full: exactly ONE rviz2 process (only our so101_real.rviz window; simulation include has rviz:=false)",
+      "status": "PASS",
+      "detail": "rviz2 processes=1: ['/opt/ros/humble/lib/rviz2/rviz2 -d /home/nepenthe/zmf/Paper/paper_ws/i']"
+    },
+    {
+      "check": "full: launch log started exactly one rviz2 process",
+      "status": "PASS",
+      "detail": "rviz2 log prefixes=['[rviz2-7]']"
+    },
+    {
+      "check": "full: RViz config has exactly one Image display -> /real_camera/image_raw",
+      "status": "PASS",
+      "detail": "image_displays=1 topic='/real_camera/image_raw' name='Real Wrist Camera'"
+    },
+    {
+      "check": "full: RViz RobotModel -> /robot_description (model kept)",
+      "status": "PASS",
+      "detail": "robot_model_displays=1 topic='/robot_description'"
+    },
+    {
+      "check": "full: RViz fixed frame world, TF + Grid displays present",
+      "status": "PASS",
+      "detail": "fixed='world' tf=1 grid=1"
+    },
+    {
+      "check": "full: RViz config has no /wrist_camera/* topic references",
+      "status": "PASS",
+      "detail": "found=[]"
+    },
+    {
+      "check": "full: the one RViz2 runs with -d .../so101_real.rviz (not the simulation so101.rviz)",
+      "status": "PASS",
+      "detail": "cmd=/opt/ros/humble/lib/rviz2/rviz2 -d /home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/so101_real.rviz --ros-args -r __node:=rviz2 --params"
+    },
+    {
+      "check": "full: /wrist_camera/* topics absent from ros2 topic list (no simulated camera publisher)",
+      "status": "PASS",
+      "detail": "found=[]"
+    },
+    {
+      "check": "full: /real_camera/image_raw + camera_info are the only camera topics listed",
+      "status": "PASS",
+      "detail": "camera topics=['/real_camera/camera_info', '/real_camera/image_raw']"
+    },
+    {
+      "check": "full: /robot_description has NO wrist camera <sensor>/plugin (spawned+RSP URDF is the patched one)",
+      "status": "PASS",
+      "detail": "sensor=False plugin=False"
+    },
+    {
+      "check": "full: /robot_description still keeps wrist_camera_link + wrist_camera_mount_link (meshes/model kept)",
+      "status": "PASS",
+      "detail": "links_present=True/True"
+    },
+    {
+      "check": "full: wrist camera links still in TF tree (mount + camera link)",
+      "status": "PASS",
+      "detail": "mount=True link=True"
+    },
+    {
+      "check": "full: launch log has no wrist-camera plugin/topic errors",
+      "status": "PASS",
+      "detail": "lines=[]"
+    },
+    {
+      "check": "full: /real_camera/image_raw is rgb8 640x480, step=1920, bigendian=0, data=921600 bytes",
+      "status": "PASS",
+      "detail": "encoding=rgb8 640x480 step=1920 bigendian=0 bytes=921600"
+    },
+    {
+      "check": "full: image frame_id == wrist_camera_link",
+      "status": "PASS",
+      "detail": "frame_id='wrist_camera_link'"
+    },
+    {
+      "check": "full: published image pixels match the mock quadrants/markers (orientation + colour; max channel mean diff <= 35)",
+      "status": "PASS",
+      "detail": "worst=0.0; TL red exp=(220, 40, 40) got=(220,40,40); TR green exp=(40, 200, 40) got=(40,200,40); BL blue exp=(40, 40, 220) got=(40,40,220); BR yellow exp=(220, 220, 40) got=(220,220,40); center white exp=(245, 245, 245) got=(245,245,245); center black exp=(10, 10, 10) got=(10,10,10)"
+    },
+    {
+      "check": "full: camera_info 640x480, frame_id wrist_camera_link",
+      "status": "PASS",
+      "detail": "width=640 height=480 frame_id='wrist_camera_link'"
+    },
+    {
+      "check": "full: camera_info stamp matches image stamp",
+      "status": "PASS",
+      "detail": "delta=0.000s"
+    },
+    {
+      "check": "full: camera image/info stamped with system (wall) time, current",
+      "status": "PASS",
+      "detail": "stamp=1797342069.309 wall=1797342069.848"
+    },
+    {
+      "check": "full: /real_camera/image_raw rate >= 5 Hz (requested 30 fps)",
+      "status": "PASS",
+      "detail": "measured image 30.0 Hz, camera_info 30.0 Hz"
+    },
+    {
+      "check": "full: /real_camera/camera_info rate >= 5 Hz",
+      "status": "PASS",
+      "detail": "measured 30.0 Hz"
+    },
+    {
+      "check": "full: screenshot captured (/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz.png)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz.png (149268 bytes, 1600x1000)"
+    },
+    {
+      "check": "full: RViz screenshot shows the mock camera quadrants (red/green/blue pixel counts >= 500 each \u2192 Real Wrist Camera panel renders /real_camera/image_raw)",
+      "status": "PASS",
+      "detail": "pixel_counts={'red': 26977, 'green': 26801, 'blue': 26706}"
+    },
+    {
+      "check": "full: simulated follower reached fixture mock_pose",
+      "status": "PASS",
+      "detail": "elapsed=0.0s sim=['0.3500', '0.2500', '-0.4500', '0.3000', '0.2000', '0.5000']"
+    },
+    {
+      "check": "full[mock_pose]: SYNC_WRITE targets and /real_follower/target_counts == clamp(round(inverse(latest sim /joint_states)))",
+      "status": "PASS",
+      "detail": "expected=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434] topic=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "full[mock_pose]: targets equal fixture expected counts [2296, 1879, 2343, 2256, 2186, 2434]",
+      "status": "PASS",
+      "detail": "oracle=[2296, 1879, 2343, 2256, 2186, 2434] fixture=[2296, 1879, 2343, 2256, 2186, 2434] sim_angles=['0.350000', '0.250000', '-0.450000', '0.300000', '0.200000', '0.500000']"
+    },
+    {
+      "check": "full[mock_pose]: /real_follower/servo_counts == emulated presentPosition == target",
+      "status": "PASS",
+      "detail": "servo_counts=[2296, 1879, 2343, 2256, 2186, 2434] emulator_present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "full[mock_pose]: /real_follower/joint_states == YAML mapping of servo_counts",
+      "status": "PASS",
+      "detail": "maxerr=0.00e+00 positions=['0.350092', '0.249438', '-0.449955', '0.299893', '0.200140', '0.499371']"
+    },
+    {
+      "check": "full[mock_pose]: real follower readback tracks sim follower (max |diff| <= 0.010 rad)",
+      "status": "PASS",
+      "detail": "max|readback-sim|=0.00063 rad; readback=['0.35009', '0.24944', '-0.44995', '0.29989', '0.20014', '0.49937'] sim=['0.35000', '0.25000', '-0.45000', '0.30000', '0.20000', '0.50000']"
+    },
+    {
+      "check": "full[mock_pose]: /real_follower/target_counts == targets sent to servos",
+      "status": "PASS",
+      "detail": "topic=[2296, 1879, 2343, 2256, 2186, 2434] emulator_target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "full: second screenshot at mock_pose (/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz_mock_pose.png)",
+      "status": "PASS",
+      "detail": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz_mock_pose.png (149003 bytes, 1600x1000)"
+    },
+    {
+      "check": "full: second screenshot still shows the mock camera quadrants",
+      "status": "PASS",
+      "detail": "pixel_counts={'red': 26659, 'green': 26583, 'blue': 26458}"
+    },
+    {
+      "check": "full: follower TF tree matches simulation URDF (parent + /tf vs /tf_static)",
+      "status": "PASS",
+      "detail": "missing=[] wrong_parent=[] wrong_source=[]"
+    },
+    {
+      "check": "full: no leader/* TF frames (leader pipeline removed)",
+      "status": "PASS",
+      "detail": "leader frames=[]"
+    },
+    {
+      "check": "full: world has exactly one root (base_link)",
+      "status": "PASS",
+      "detail": "world children=['base_link']"
+    },
+    {
+      "check": "full: static TF world->base_link is identity (URDF world_joint)",
+      "status": "PASS",
+      "detail": "parent=world xyz=(0.000000, 0.000000, 0.000000)"
+    },
+    {
+      "check": "full: follower TF stamped in current sim time (lag<0.5 s)",
+      "status": "PASS",
+      "detail": "newest=19.159000 clock=19.100000 lag=0.059s"
+    },
+    {
+      "check": "full: tf2 world->moving_jaw_so101_v1_link reachable",
+      "status": "PASS",
+      "detail": "stamp=19.159"
+    },
+    {
+      "check": "full: tf2 lookup at latest sim /joint_states stamp succeeds",
+      "status": "PASS",
+      "detail": "query=19.109000 stamp=19.109000"
+    },
+    {
+      "check": "full: PING discovery OK",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: preflight block logged",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: firmware 3.10",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: positionCorrection decoded (corr=-1563)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: positionCorrection decoded (corr=-2027)",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: EEPROM limits read (limits=[698,3398])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: EEPROM limits read (limits=[1923,3387])",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: configFlags 0x0C",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: positionCorrection calibration check passed",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: torque seeded + enabled, ready for /joint_states tracking",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: received first sim /joint_states",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: tracking simulation follower",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: only whitelisted bus instructions (PING/READ/SYNC_READ + WRITE/SYNC_WRITE)",
+      "status": "PASS",
+      "detail": "instructions={'PING': 1, 'SYNC_READ': 190, 'SYNC_WRITE': 981, 'WRITE': 6} frames=1178"
+    },
+    {
+      "check": "full: every request frame had a valid checksum",
+      "status": "PASS",
+      "detail": "bad=0"
+    },
+    {
+      "check": "full: NO EEPROM/settings write, NO out-of-whitelist write, NO protocol violation",
+      "status": "PASS",
+      "detail": "violations=[] out_of_range_targets=[]"
+    },
+    {
+      "check": "full: all applied writes are whitelisted RAM writes (WRITE 0x28 torqueEnable len 1; SYNC_WRITE 0x29..0x2F len 7, ids 1..6)",
+      "status": "PASS",
+      "detail": "writes=987 bad=[]"
+    },
+    {
+      "check": "full: torqueEnable writes only ever set 1 (never disable torque)",
+      "status": "PASS",
+      "detail": "n=6 values=[1]"
+    },
+    {
+      "check": "full: SYNC_WRITE motion regs accel=20 goalVelocity=2000 goalPWM=0 (max_speed=2000, accel=2000, flags 0x0C -> scale 1)",
+      "status": "PASS",
+      "detail": "observed accel=[20] goalVel=[2000] goalPWM=[0]"
+    },
+    {
+      "check": "full: CH343-style flush handshake used (0x00 after every request)",
+      "status": "PASS",
+      "detail": "flushes=1178 requests=1178 (one in-flight allowed)"
+    },
+    {
+      "check": "full: emulator thread reports no error",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "check": "log: full launch",
+      "status": "PASS",
+      "detail": "no error lines"
+    },
+    {
+      "check": "full: shutdown log says last target held and torque stays enabled",
+      "status": "PASS",
+      "detail": "log line present"
+    },
+    {
+      "check": "full: after shutdown torqueEnable remains 1 on all 6 servos",
+      "status": "PASS",
+      "detail": "torque=[1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "check": "full: after shutdown targetPosition retains the last commanded target",
+      "status": "PASS",
+      "detail": "target=[2296, 1879, 2343, 2256, 2186, 2434] last=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "full: after shutdown presentPosition == last target (arm holds pose)",
+      "status": "PASS",
+      "detail": "present=[2296, 1879, 2343, 2256, 2186, 2434] target=[2296, 1879, 2343, 2256, 2186, 2434]"
+    },
+    {
+      "check": "full: no torque-disable (0x28=0) write ever occurred",
+      "status": "PASS",
+      "detail": "values=[1]"
+    },
+    {
+      "check": "full: no processes left after shutdown",
+      "status": "PASS",
+      "detail": "[]"
+    }
+  ],
+  "notes": [
+    "PAPER_WS=/home/nepenthe/zmf/Paper/paper_ws ROS_DISTRO=humble HOME=/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/home",
+    "udev install NOT executed in this session (requires root on the host: sudo bash scripts/setup_camera_udev.sh)",
+    "calibration YAML used for checks: /home/nepenthe/zmf/Paper/paper_ws/install/real_bring_up/share/real_bring_up/config/follower_calibration.yaml",
+    "calibration: signs=[1.0, -1.0, -1.0, 1.0, 1.0, 1.0] cpr=[708.384986405, 677.522302373, 655.621301775, 693.58165567, 689.518107236, 772.971821427] corrections=[-1563, -1285, 943, -1965, -434, -2027]",
+    "fixture=/home/nepenthe/zmf/Paper/paper_ws/src/real/bring_up/test/fixtures/follower_expected_targets.yaml",
+    "fixture pose all_zeros            joints=[0.0, 0.0, 0.0, 0.0, 0.0, 0.0] -> targets=[2048, 2048, 2048, 2048, 2048, 2048] clipped=False",
+    "fixture pose mock_pose            joints=[0.35, 0.25, -0.45, 0.3, 0.2, 0.5] -> targets=[2296, 1879, 2343, 2256, 2186, 2434] clipped=False",
+    "fixture pose pose_2               joints=[0.3, 0.4, -0.2, 0.1, 0.0, 0.5] -> targets=[2261, 1777, 2179, 2117, 2048, 2434] clipped=False",
+    "fixture pose near_travel_extremes joints=[1.837983618, -1.670793708, 1.644241877, -1.597504765, -2.60761825, 1.490351871] -> targets=[3350, 3180, 970, 940, 250, 3200] clipped=False",
+    "fixture pose urdf_lower_limits    joints=[-1.91986, -1.74533, -1.69, -1.65806, -2.74385, -0.174533] -> targets=[698, 3220, 3146, 908, 166, 1923] clipped=True",
+    "fixture pose urdf_upper_limits    joints=[1.91986, 1.74533, 1.69, 1.65806, 2.84121, 1.74533] -> targets=[3398, 875, 950, 3188, 3997, 3387] clipped=True",
+    "fixture pose past_upper_limits    joints=[3.0, 3.0, 3.0, 3.0, 3.0, 3.0] -> targets=[3398, 875, 950, 3188, 3997, 3387] clipped=True",
+    "fixture pose past_lower_limits    joints=[-3.0, -3.0, -3.0, -3.0, -3.0, -3.0] -> targets=[698, 3220, 3146, 908, 166, 1923] clipped=True",
+    "started Xvfb :97 (pid 105690)",
+    "DISPLAY=:97 (Gazebo/OGRE)",
+    "error-like log lines (1): 34: [ik_node-6] [INFO] [1797342025.639489144] [ik_node]: [ik_node] 5-DOF arm: use mode 'position' (XYZ) for general targets, or mode 'pose' only for poses on the reachable manifold; failed solves never move",
+    "started Xvfb :97 (pid 105922)",
+    "error-like log lines (1): 17: [ik_node-6] [INFO] [1797342046.200990325] [ik_node]: [ik_node] 5-DOF arm: use mode 'position' (XYZ) for general targets, or mode 'pose' only for poses on the reachable manifold; failed solves never move",
+    "started Xvfb :97 (pid 106116)",
+    "DISPLAY=:97",
+    "screenshot mock-color pixel counts: {'red': 26977, 'green': 26801, 'blue': 26706}",
+    "error-like log lines (3): 36: [ik_node-6] [INFO] [1797342058.185470257] [ik_node]: [ik_node] 5-DOF arm: use mode 'position' (XYZ) for general targets, or mode 'pose' only for poses on the reachable manifold; failed solves never move | 84: [follower_bridge-5] [WARN] [1797342072.307835433] [follower_bridge]: [follower_bridge] telemetry read failed (1/3): reading control block 0x28..0x42 failed: SYNC_READ failed: timed out waiting for status reply from servo ID(s) [1, 2, 3, 4, 5, 6] | 86: [follower_bridge-5] [WARN] [1797342078.567816196] [follower_bridge]: [follower_bridge] telemetry read failed (1/3): reading control block 0x28..0x42 failed: SYNC_READ failed: timed out waiting for status reply from servo ID(s) [1, 2, 3, 4, 5, 6]"
+  ],
+  "artifacts": {
+    "logs": [
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/report.json",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/bridge-only_emulator.jsonl",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/bridge-only_node.log",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/bridge-only_immediate_emulator.jsonl",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/bridge-only_immediate_node.log",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/gazebo_emulator.jsonl",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/gazebo_launch.log",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/camera_mock.png",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/camera_missing_emulator.jsonl",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/camera_missing_launch.log",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_emulator.jsonl",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_launch.log",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/camera_mock.png"
+    ],
+    "screenshots": [
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz.png",
+      "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/real-verify/ik_final_paperws/full_rviz_mock_pose.png"
+    ]
+  },
+  "environment": {
+    "ROS_DISTRO": "humble",
+    "ROS_DOMAIN_ID": "91",
+    "GAZEBO_MASTER_URI": "http://127.0.0.1:11391",
+    "PAPER_WS": "/home/nepenthe/zmf/Paper/paper_ws",
+    "HOME": "/home/nepenthe/zmf/Paper/Paper-dsh\u5de5\u4f5c\u533a/.scratch/home",
+    "hostname": "nepenthe-pc"
+  }
+}

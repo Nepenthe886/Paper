@@ -1,0 +1,46 @@
+# SO-ARM101 wrist camera udev binding
+# ==================================
+# Device : Sonix Technology "USB2.0_CAM1" UVC camera, USB 05a3:9230
+# Nodes  : video0 (ATTR{index}=="0", ID_V4L_CAPABILITIES=:capture:) -> capture
+#          video1 (ATTR{index}=="1", metadata)                   -> ignored
+# Install: scripts/setup_camera_udev.sh copies this file to
+#          /etc/udev/rules.d/99-soarm101-camera.rules
+#          (the serial rule /etc/udev/rules.d/99-soarm101.rules is NOT touched)
+# Result : /dev/soarm101-camera -> /dev/video0 (capture node only),
+#          mode 0666, group video (gid 44 on the target host).
+#
+# PRIMARY RULE (serial based)
+# ---------------------------
+# Matches vendor + product + USB serial, so the wrist camera keeps the stable
+# symlink when it is moved to another USB port/hub or the host re-enumerates
+# bus numbers.  Caveat: the serial reported by this module is the generic
+# string "USB2.0_CAM1" (ID_SERIAL_SHORT=USB2.0_CAM1), so a second identical
+# module on the same host would match as well and collide on
+# /dev/soarm101-camera.  With one wrist camera this is the most convenient
+# choice.  ATTR{index}=="0" is what excludes the metadata node (video1).
+SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="0", ATTRS{idVendor}=="05a3", ATTRS{idProduct}=="9230", ATTRS{serial}=="USB2.0_CAM1", MODE="0666", GROUP="video", SYMLINK+="soarm101-camera"
+
+# ALTERNATIVE RULE (USB port based, for hosts with >1 identical camera)
+# ---------------------------------------------------------------------
+# If the camera is always plugged into the same physical USB port, bind the
+# port instead of the generic serial so a second identical module on another
+# port cannot steal the symlink.  To use it: comment out the PRIMARY rule
+# above, uncomment the one line below, reinstall
+# (sudo bash scripts/setup_camera_udev.sh), and replug the camera.
+#
+# KERNELS=="1-1" is the USB device ("<bus>-<port>") on the verified host:
+# bus 1, port 1 (ID_PATH=pci-0000:0a:00.0-usb-0:1:1.0).  Note: because the
+# ATTRS{idVendor}/ATTRS{idProduct}/ATTRS{serial} keys match the USB device
+# parent "1-1", KERNELS must also match that same parent; a rule combining
+# these ATTRS keys with KERNELS=="1-1:1.0" (the USB interface, a different
+# parent) does NOT match (udev requires all parent-matching keys to hit one
+# and the same parent device; verified with udevadm test).  That is why the
+# port wildcard here is "1-1", not "1-1:1.0".
+# USB bus numbers can change on a different controller/host; re-check on the
+# target host with:
+#   udevadm info -q property -p /sys/class/video4linux/video0 | grep -E 'ID_PATH|DEVPATH'
+#   udevadm info -q all -a -p /sys/class/video4linux/video0 | grep -B2 'KERNELS=='
+# and adjust KERNELS if the camera enumerates as e.g. "2-1".
+# Another verified port option is to replace the KERNELS key with
+# ENV{ID_PATH}=="pci-0000:0a:00.0-usb-0:1:1.0" (full controller+port path).
+# SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="0", ATTRS{idVendor}=="05a3", ATTRS{idProduct}=="9230", ATTRS{serial}=="USB2.0_CAM1", KERNELS=="1-1", MODE="0666", GROUP="video", SYMLINK+="soarm101-camera"

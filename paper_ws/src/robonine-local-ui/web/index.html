@@ -37,8 +37,8 @@
 <nav class="tabs" id="tabs">
   <button data-view="connect" class="active">连接</button>
   <button data-view="status">状态监测</button>
-  <button data-view="urdfcal">校准</button>
-  <button data-view="limits">关节限位</button>
+  <button data-view="endpoint">端点标定</button>
+  <button data-view="camera">相机</button>
   <button data-view="teleop">远程控制</button>
   <button data-view="logs">日志</button>
 </nav>
@@ -97,84 +97,81 @@
     </div>
   </section>
 
-  <!-- URDF 手势校准 -->
-  <section id="view-urdfcal" class="view">
-    <div class="grid-cal">
-      <div class="card">
-        <div class="card-head"><h2>3D 校准（参考姿态）</h2><span class="pill" id="urdfRolePill">—</span></div>
-        <div class="row">
-          <label style="margin:0;display:flex;gap:6px;align-items:center">校准臂
-            <select id="urdfRole" style="width:auto"><option value="follower">follower（从臂）</option><option value="leader">leader（主臂）</option></select>
-          </label>
-        </div>
-        <div class="viewer-wrap"><canvas id="urdfCanvas"></canvas><div class="viewer-hint" id="urdfHint">拖动旋转 · 滚轮缩放</div></div>
-        <div class="row" style="margin-top:8px">
-          <span class="hint" style="align-self:center">视角：</span>
-          <button class="btn sm" data-view="side">侧视（同照片）</button>
-          <button class="btn sm" data-view="iso">等轴</button>
-          <button class="btn sm" data-view="top">俯视</button>
-        </div>
-        <details class="slider-box" open>
-          <summary class="hint">手动微调关节角度（让 3D 与实物一致）</summary>
-          <p class="hint" style="margin:6px 0 0">两臂使用<b>同一套 leader 参考数值</b>（夹爪 <b>0.00 = 闭合</b>）。follower 的 3D 夹爪会自动换算成其 URDF 的闭合角，因此两边 3D 都应显示闭合。</p>
-          <div id="urdfSliders"></div>
-          <div class="row">
-            <button class="btn sm primary" id="urdfSavePose">保存为该臂参考姿态</button>
-            <button class="btn sm" id="urdfResetPose">恢复默认</button>
-          </div>
-        </details>
-        <p class="hint" id="urdfGestureText">正在加载 3D 模型…</p>
-      </div>
-      <div class="card">
-        <div class="card-head"><h2>手势进度</h2><span class="pill" id="urdfProgress">0/0</span></div>
-        <p class="hint" id="urdfMissing"></p>
-        <p class="hint" id="urdfStepsInfo"></p>
-        <div id="urdfGestures" class="gesture-list"></div>
-        <div class="row">
-          <button class="btn primary" id="urdfCapture">保存参考姿态</button>
-          <button class="btn" id="urdfReset">重置</button>
-        </div>
-        <div class="row">
-          <button class="btn primary" id="urdfCompute" disabled>计算偏移</button>
-          <button class="btn danger" id="urdfApply" disabled>写入电机 EEPROM</button>
-        </div>
-        <p class="warn">⚠ 只需 <b>一个</b> 标准姿态（与照片一致）：<b>底座竖直、大臂和小臂水平向前伸直、腕部顺直、夹爪闭合</b>（两臂滑块数值相同，夹爪 0.00；两边 3D 都应为闭合）。
-        摆的时候用手托住手臂（断力矩后重力会让手臂下坠）；摆稳后再保存。
-        流程：①「状态监测」页按「急停」断力矩；② 按住手臂摆成照片姿态；③ 点「保存参考姿态」→「计算偏移」→ 右上角「解锁运动」后「写入电机 EEPROM」。</p>
-        <div id="urdfResult" class="hint"></div>
-      </div>
-    </div>
-  </section>
-
-
-  <!-- 关节限位标定 -->
-  <section id="view-limits" class="view">
+  <!-- 逐关节端点标定 -->
+  <section id="view-endpoint" class="view">
     <div class="grid2">
       <div class="card">
-        <div class="card-head"><h2>关节限位标定</h2><span class="pill" id="limitsState">未开始</span></div>
-        <p>官方校准第二步：让每个关节从一端缓慢扫到另一端，记录真实行程并写入限位（EEPROM，掉电保存）。</p>
+        <div class="card-head"><h2>端点标定（方案 A：机械限位两点法）</h2><span class="pill" id="epState">未开始</span></div>
+        <p>开始后会<b>松开全部 6 个关节</b>（不锁任何电机），请用手把每个关节分别缓慢推到两端机械限位。可同时移动其他关节，让目标关节到达真正的极限位置。软件实时记录 6 个关节的行程；全部行程足够后点「完成记录」→ 预览 → 应用，按 URDF 限位反算零点/比例/方向。</p>
         <div class="row">
-          <label style="margin:0;display:flex;gap:6px;align-items:center">标定臂
-            <select id="limitsRole" style="width:auto"><option value="follower">follower（从臂）</option><option value="leader">leader（主臂）</option></select>
+          <label style="margin:0">标定臂
+            <select id="epRole" style="width:auto"><option value="follower">follower（从臂）</option><option value="leader">leader（主臂）</option></select>
           </label>
-          <button class="btn" id="limitsRelease">释放力矩</button>
-          <button class="btn" id="limitsRestore">恢复力矩</button>
-          <button class="btn primary" id="limitsStart">开始记录</button>
-          <button class="btn" id="limitsPreviewBtn">停止并预览</button>
-          <button class="btn" id="limitsReset">重置</button>
+          <button class="btn" id="epUnlock">解锁运动</button>
+          <button class="btn primary" id="epStart">开始端点标定（松开全部关节）</button>
+          <button class="btn" id="epNext">完成记录并预览</button>
+          <button class="btn" id="epRetry">重置记录</button>
+          <button class="btn" id="epCancel">取消（锁住当前姿态）</button>
         </div>
-        <p class="warn">⚠ 先「释放力矩」，再用手<b>缓慢</b>把每个关节（含夹爪/扳机）从一端扫到另一端，端点停顿 1 秒；不要快速甩动。行程跨过编码器零点也可以（会保存为软件限位，不需要重做偏移校准）。</p>
-        <p class="hint" id="limitsHint"></p>
+        <p class="warn">⚠ 开始后<b>全部关节都会松开</b>！请先扶稳机械臂、清空周围、手放急停附近；写 EEPROM 前仍会释放全部力矩（先扶住）。完成记录或取消时会把当前姿态锁住。</p>
+        <div id="epLive" class="hint"></div>
+        <p class="hint">建议顺序：夹爪 M6 → 腕 M5/M4 → 肘 M3 → 肩 M2/M1；也可同时移动其他关节辅助目标关节到达极限。每个关节推到两端、端点各停 1 秒；进度表里行程足够会显示 ✅。</p>
       </div>
       <div class="card">
-        <div class="card-head"><h2>实时行程</h2></div>
-        <div id="limitsTable"><p class="hint">还没有开始。</p></div>
+        <div class="card-head"><h2>进度</h2></div>
+        <div id="epProgress"><p class="hint">未开始</p></div>
       </div>
     </div>
     <div class="card">
-      <div class="card-head"><h2>预览与写入</h2></div>
-      <div id="limitsPreviewBox"><p class="hint">扫完后点「停止并预览」。</p></div>
-      <div class="row"><button class="btn danger" id="limitsApply" disabled>写入限位（EEPROM）</button></div>
+      <div class="card-head"><h2>结果与写入</h2></div>
+      <div id="epResult"><p class="hint">6 个关节行程都足够后，点「完成记录并预览」。</p></div>
+      <div class="row"><button class="btn danger" id="epApply" disabled>应用端点标定（写 EEPROM）</button></div>
+    </div>
+  </section>
+
+  <!-- 相机 -->
+  <section id="view-camera" class="view">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>相机画面</h2><span class="pill" id="cameraState">未启动</span></div>
+        <img id="cameraStream" alt="camera" style="width:100%;border-radius:10px;background:#0b0f14;min-height:200px">
+        <div class="row" style="margin-top:8px">
+          <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cameraUndistort"> 显示矫正后画面</label>
+          <button class="btn primary" id="cameraSnap">抓拍标定帧</button>
+          <button class="btn" id="cameraReopen">重新连接</button>
+        </div>
+        <p class="hint" id="cameraInfo">正在检测相机…</p>
+        <div class="row">
+          <span class="hint" id="cameraFrameCount">标定帧：0</span>
+          <img id="cameraLastFrame" alt="" style="height:72px;border-radius:6px;display:none">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>相机标定（棋盘格）</h2><span class="pill" id="cameraCalibState">未标定</span></div>
+        <p class="hint">默认按<b>开源 lab 的板子</b>：<b>ChArUco 8×5、方格 35mm、marker 26mm（Calib.io A4）</b>。把已打印的板子平放，相机从不同角度/距离拍 10–15 张（覆盖画面四角），点「开始标定」。</p>
+        <div class="row" style="margin-top:8px">
+          <label style="margin:0">板型
+            <select id="cbBoard" style="width:auto"><option value="charuco">ChArUco（lab 标准）</option><option value="chessboard">普通棋盘格</option></select>
+          </label>
+          <label style="margin:0">列 <input id="cbCols" type="number" value="8" min="3" max="30" style="width:58px"></label>
+          <label style="margin:0">行 <input id="cbRows" type="number" value="5" min="3" max="30" style="width:58px"></label>
+          <label style="margin:0">方格 mm <input id="cbSquare" type="number" value="35" min="5" max="100" style="width:64px"></label>
+          <label style="margin:0">marker mm <input id="cbMarker" type="number" value="26" min="3" max="100" style="width:64px"></label>
+        </div>
+        <div class="row">
+          <label style="margin:0">字典
+            <select id="cbDict" style="width:auto">
+              <option>DICT_4X4_50</option><option>DICT_4X4_100</option><option>DICT_5X5_50</option><option>DICT_6X6_250</option>
+            </select>
+          </label>
+          <span class="hint">提示：不确定字典时保持 DICT_4X4_50，标定会自动尝试所有字典并选择检出最多的。</span>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="cameraCalibrate">开始标定</button>
+          <button class="btn" id="cameraClearFrames">清空标定帧</button>
+        </div>
+        <div id="cameraCalibResult" class="hint"></div>
+      </div>
     </div>
   </section>
 
@@ -184,6 +181,7 @@
       <div class="card">
         <div class="card-head"><h2>主从遥操作</h2><span class="pill" id="teleopState">未运行</span></div>
         <p>手动摆动的<b>主臂 leader</b>（5.5V、带手柄/扳机那条）会实时驱动 <b>从臂 follower</b>（12.3V、带夹爪那条）。开始后<b>必须用手移动主臂</b>，从臂才会跟随；从臂被力矩锁住、推不动是正常的。</p>
+        <p class="hint"><b>操作步骤：</b>① 右上角「解锁运动」→ ② 点「释放两臂力矩（leader + follower）」→ ③ 点「开始 Legacy 遥操作」。开始后从臂会平滑对齐到主臂姿态；主臂必须保持力矩关闭（能用手自由摆动）。</p>
         <div class="row">
           <button class="btn primary" id="teleopStart">开始遥操作（官方 v9）</button>
           <button class="btn primary" id="teleopLegacyStart" hidden>开始 Legacy 遥操作（原厂固件）</button>

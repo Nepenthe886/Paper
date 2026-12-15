@@ -1,0 +1,60 @@
+{
+  "ok": true,
+  "board": "charuco",
+  "dictionary": "DICT_4X4_50",
+  "rms": 3.216408056450096,
+  "camera_matrix": [
+    [
+      2014.3994107548992,
+      0.0,
+      346.29844035708453
+    ],
+    [
+      0.0,
+      3501.95687151295,
+      22.12083918036305
+    ],
+    [
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "dist_coeffs": [
+    -2.520904251300138,
+    -136.03955971494267,
+    0.20589768901563982,
+    -0.024331279284298513,
+    5235.428373198871
+  ],
+  "image_size": [
+    640,
+    480
+  ],
+  "pattern": [
+    8,
+    5
+  ],
+  "square_size": 35.0,
+  "marker_size": 26.0,
+  "used_frames": [
+    "frame-001.jpg",
+    "frame-002.jpg",
+    "frame-003.jpg",
+    "frame-004.jpg",
+    "frame-005.jpg",
+    "frame-006.jpg",
+    "frame-007.jpg",
+    "frame-008.jpg",
+    "frame-009.jpg",
+    "frame-010.jpg",
+    "frame-011.jpg",
+    "frame-012.jpg",
+    "frame-013.jpg",
+    "frame-014.jpg",
+    "frame-015.jpg",
+    "frame-016.jpg"
+  ],
+  "total_frames": 16,
+  "createdAt": "2026-12-11T04:17:57Z"
+}

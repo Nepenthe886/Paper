@@ -10,7 +10,6 @@ Dbg [parser.cc:574] Converting a deprecated source[/usr/share/gazebo-11/models/s
 Dbg [Converter.cc:68] Version[1.5] to Version[1.7]
   Please use the gz sdf tool to update your SDF files.
     $ gz sdf -c [sdf_file]
-Dbg [parser_urdf.cc:1515] extension [<sensor name="wrist_camera" type="camera"><pose>0 0 0.0265 0 -1.5708 3.14159</pose><always_on>true</always_on><update_rate>30</update_rate><visualize>true</visualize><camera name="wrist_camera"><horizontal_fov>1.3962634</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image><clip><near>0.01</near><far>10.0</far></clip></camera><plugin name="wrist_camera_controller" filename="libgazebo_ros_camera.so"><camera_name>wrist_camera</camera_name><frame_name>wrist_camera_link</frame_name></plugin></sensor>] not converted from URDF, probably already in SDF format.
 Dbg [parser_urdf.cc:422] Fixed Joint Reduction: extension lumping from [gripper_frame_link] to [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
@@ -30,8 +29,6 @@ Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_fra
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
-Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
-Dbg [parser_urdf.cc:2551]         INITIAL STRING link [gripper_frame_link]-->[gripper_link]: [<sensor name="wrist_camera" type="camera"><pose>0 0 0.0265 0 -1.5708 3.14159</pose><always_on>true</always_on><update_rate>30</update_rate><visualize>true</visualize><camera name="wrist_camera"><horizontal_fov>1.3962634</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image><clip><near>0.01</near><far>10.0</far></clip></camera><plugin name="wrist_camera_controller" filename="libgazebo_ros_camera.so"><camera_name>wrist_camera</camera_name><frame_name>wrist_camera_link</frame_name></plugin></sensor>]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [gripper_frame_link] with [gripper_link]
@@ -87,8 +84,6 @@ Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camer
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
-Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
-Dbg [parser_urdf.cc:2551]         INITIAL STRING link [wrist_camera_mount_link]-->[gripper_link]: [<sensor name="wrist_camera" type="camera"><pose>0 0 0.0265 0 -1.5708 3.14159</pose><always_on>true</always_on><update_rate>30</update_rate><visualize>true</visualize><camera name="wrist_camera"><horizontal_fov>1.3962634</horizontal_fov><image><width>640</width><height>480</height><format>R8G8B8</format></image><clip><near>0.01</near><far>10.0</far></clip></camera><plugin name="wrist_camera_controller" filename="libgazebo_ros_camera.so"><camera_name>wrist_camera</camera_name><frame_name>wrist_camera_link</frame_name></plugin></sensor>]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]
 Dbg [parser_urdf.cc:2543]   STRING REPLACE: instances of _link name [wrist_camera_mount_link] with [gripper_link]

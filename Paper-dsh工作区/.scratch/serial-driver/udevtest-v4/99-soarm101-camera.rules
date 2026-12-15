@@ -1,0 +1,1 @@
+SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="0", ATTRS{idVendor}=="05a3", ATTRS{idProduct}=="9230", KERNELS=="usb1", MODE="0666", GROUP="video", SYMLINK+="soarm101-camera"

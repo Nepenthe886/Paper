@@ -1,93 +1,57 @@
 {
   "format": "soarm101-soft-limits",
-  "version": 1,
-  "createdAt": "2026-12-10T15:42:08.049Z",
+  "version": 2,
+  "createdAt": "2026-12-15T05:50:39.318Z",
   "role": "follower",
-  "mock": false,
+  "method": "endpoint",
   "joints": {
     "1": {
-      "center": 2056,
-      "span": 2733,
-      "measuredMin": 689,
-      "measuredMax": 3422,
-      "margin": 20,
-      "crossing": false,
-      "eeprom": {
-        "minAngleLimit": 699,
-        "maxAngleLimit": 3412
-      }
+      "center": 2048,
+      "span": 2700,
+      "measuredMin": 698,
+      "measuredMax": 3398,
+      "margin": 10,
+      "crossing": false
     },
     "2": {
-      "center": 2977,
-      "span": 2236,
-      "measuredMin": 1859,
-      "measuredMax": 4095,
-      "margin": 20,
-      "crossing": false,
-      "clippedFrom": {
-        "min": 1859,
-        "max": 4217
-      },
-      "eeprom": {
-        "minAngleLimit": 1869,
-        "maxAngleLimit": 4085
-      }
+      "center": 2047.5,
+      "span": 2345,
+      "measuredMin": 875,
+      "measuredMax": 3220,
+      "margin": 10,
+      "crossing": false
     },
     "3": {
-      "center": 1031,
-      "span": 2061,
-      "measuredMin": 0,
-      "measuredMax": 2061,
-      "margin": 20,
-      "crossing": false,
-      "clippedFrom": {
-        "min": -150,
-        "max": 2061
-      },
-      "eeprom": {
-        "minAngleLimit": 10,
-        "maxAngleLimit": 2051
-      }
+      "center": 2048,
+      "span": 2196,
+      "measuredMin": 950,
+      "measuredMax": 3146,
+      "margin": 10,
+      "crossing": false
     },
     "4": {
-      "center": 3015,
-      "span": 2161,
-      "measuredMin": 1934,
-      "measuredMax": 4095,
-      "margin": 20,
-      "crossing": false,
-      "clippedFrom": {
-        "min": 1934,
-        "max": 4216
-      },
-      "eeprom": {
-        "minAngleLimit": 1944,
-        "maxAngleLimit": 4085
-      }
+      "center": 2048,
+      "span": 2280,
+      "measuredMin": 908,
+      "measuredMax": 3188,
+      "margin": 10,
+      "crossing": false
     },
     "5": {
-      "center": 2064,
-      "span": 3842,
-      "measuredMin": 143,
-      "measuredMax": 3985,
-      "margin": 20,
-      "crossing": false,
-      "eeprom": {
-        "minAngleLimit": 153,
-        "maxAngleLimit": 3975
-      }
+      "center": 2081.5,
+      "span": 3831,
+      "measuredMin": 166,
+      "measuredMax": 3997,
+      "margin": 10,
+      "crossing": false
     },
     "6": {
-      "center": 2777,
-      "span": 1466,
-      "measuredMin": 2044,
-      "measuredMax": 3510,
-      "margin": 20,
-      "crossing": false,
-      "eeprom": {
-        "minAngleLimit": 2054,
-        "maxAngleLimit": 3500
-      }
+      "center": 2655,
+      "span": 1464,
+      "measuredMin": 1923,
+      "measuredMax": 3387,
+      "margin": 10,
+      "crossing": false
     }
   }
 }

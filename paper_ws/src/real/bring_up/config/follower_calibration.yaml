@@ -1,0 +1,74 @@
+# SO-ARM101 real follower calibration — ROS 2 parameter file for node
+# `follower_bridge`.
+#
+# PROVENANCE (2026-12-15): derived from the follower endpoint calibration that
+# was applied to the follower EEPROM through the local UI:
+#   so-arm101-control/calibrations/endpoint-follower-2026-12-15T05-50-39.318Z.json
+#   so-arm101-control/calibrations/limits-follower.json
+#   UI code: robonine-local-ui/server/index.mjs endpointComputeRow()/endpointApply()
+# After that calibration, reported position 2048 = URDF joint zero for every
+# joint; the follower URDF in the simulation uses the same "new calibration"
+# zero and ranges.
+#
+# Mapping used by follower_bridge (node parameter `follower_bridge`):
+#
+#   target_count_i = reference_count_i
+#                    + sign_i * (sim_angle_i - reference_angle_i) * counts_per_radian_i
+#
+#   angle_i        = reference_angle_i
+#                    + sign_i * (reported_count_i - reference_count_i) / counts_per_radian_i
+#
+# The target count is rounded and clamped to the EEPROM minAngleLimit /
+# maxAngleLimit read from the servos at preflight.  counts_per_radian is the
+# unrounded measured endpoint span divided by the URDF travel:
+#   (measuredMax - measuredMin) / (upper - lower)  from the endpoint rows
+# (row.scale in the JSON is the same value rounded to 2 decimals).
+#
+# Joint order (ids [1,2,3,4,5,6]):
+#   shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper
+#
+# !!! VERIFY ON HARDWARE !!!
+# * Zero/scale depend on the EEPROM still holding the endpoint calibration.
+#   The bridge compares EEPROM positionCorrection (0x1F, factory
+#   position-offset encoding) against expected_position_corrections below and
+#   aborts motion if they differ.
+# * M2/M3 directions: corrected by physical observation on 2026-12-15 22:18.
+#   They must be +1 (same direction as RViz); the endpoint-derived negative
+#   signs were wrong.  M1/M4/M5 remain default +1 and were not individually
+#   re-verified; if one moves opposite, flip only that entry after confirming.
+# * The physical follower must have factory 3.x firmware and unit position
+#   scaling, absolute position mode, responseStatusLevel=1, no protection alarm.
+# * Full notes and update procedure: docs/CALIBRATION.md.
+#
+# YAML type note: keep decimal points on every double (1.0, not 1); ROS 2
+# parameter typing rejects integer arrays for double parameters.
+
+follower_bridge:
+  ros__parameters:
+    joint_names:
+      - shoulder_pan
+      - shoulder_lift
+      - elbow_flex
+      - wrist_flex
+      - wrist_roll
+      - gripper
+
+    # Direction of increasing reported count vs increasing URDF angle.
+    # M2 (shoulder_lift) and M3 (elbow_flex) are reversed on this arm.
+    signs: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+    # Counts per radian from the measured endpoint spans:
+    #   id1 2720/3.83972, id2 2365/3.49066, id3 2216/3.38,
+    #   id4 2300/3.31612, id5 3851/5.58506, id6 1484/1.919863
+    counts_per_radian:
+      [708.384986405, 677.522302373, 655.621301775, 693.581655670, 689.518107236, 772.971821427]
+
+    # Reported count and URDF angle of the calibration zero (2048 = 0 rad
+    # after endpoint apply; do NOT use the old gesture-pose referenceAngle).
+    reference_counts: [2048.0, 2048.0, 2048.0, 2048.0, 2048.0, 2048.0]
+    reference_angles: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    # EEPROM positionCorrection values written by the 2026-12-15 endpoint
+    # apply, in logical units (the bridge decodes the factory offset encoding
+    # before comparing).  Follower preflight fails if EEPROM differs.
+    expected_position_corrections: [-1563, -1285, 943, -1965, -434, -2027]

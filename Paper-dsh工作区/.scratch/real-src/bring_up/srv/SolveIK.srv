@@ -1,0 +1,24 @@
+# Pure inverse-kinematics solve request (no motion is executed by this service).
+# Target pose is expressed in the arm base frame (`base_link`); only
+# frame_id == "" or "base_link" is accepted.
+# Orientation is ignored when mode == "position"; mode == "pose" uses the
+# position/orientation weights configured on the ik_node.
+geometry_msgs/PoseStamped target
+# Optional seed for the active arm joints in chain order
+# [shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll].
+# Empty = use the current /joint_states arm positions.
+float64[] seed
+# "position" (XYZ only) or "pose" (weighted 6D position + orientation).
+# Empty = use the node parameter task_mode.
+string mode
+---
+bool success
+# Human-readable result / failure reason (includes residual on failure).
+string message
+# Active arm joint names in the returned positions order (chain order).
+string[] joint_names
+# Solved arm joint positions [rad]; empty when success == false.
+float64[] positions
+float64 position_error
+# Orientation residual [rad] (always reported; ignored for position mode).
+float64 orientation_error
