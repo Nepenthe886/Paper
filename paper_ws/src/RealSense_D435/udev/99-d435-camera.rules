@@ -1,0 +1,44 @@
+# RealSense D435 stable video4linux device aliases
+# ================================================
+# Camera : Intel RealSense D435, USB 8086:0b07
+#          USB/ASIC serial: 350623020061 (the camera serial shown by
+#          rs-enumerate-devices is 254622070861; this udev rule matches the
+#          USB serial in sysfs).
+#
+# Result:
+#   /dev/d435-color   -> RGB capture node       (UVC interface 03, V4L2 index 0)
+#   /dev/d435-camera  -> alias of d435-color    (camera-level stable name)
+#   /dev/d435-depth   -> depth Z16 capture node (UVC interface 00, V4L2 index 0)
+#   /dev/d435-ir      -> infrared capture node  (UVC interface 00, V4L2 index 2)
+#
+# The metadata nodes (interface 00 index 1/3 and interface 03 index 1) are
+# intentionally not aliased; they remain accessible as /dev/videoN and are
+# used internally by librealsense through the regular V4L2 paths.
+#
+# Why these keys:
+#   * ID_VENDOR_ID / ID_MODEL_ID / ID_SERIAL_SHORT identify this D435 and are
+#     independent of the USB port/hub, so the aliases survive replugging.
+#   * ID_USB_INTERFACE_NUM separates the depth/IR interface (00) from the RGB
+#     interface (03) without hard-coding a USB bus/port path.
+#   * ATTR{index} separates depth (index 0) from infrared (index 2) on
+#     interface 00.
+#   * ID_V4L_CAPABILITIES=:capture: keeps metadata nodes out.
+#
+# The companion 99-realsense-libusb.rules (installed by
+# scripts/install_udev_rules.sh) sets permissions on the D435's USB device
+# node; the aliases here are for V4L2/OpenCV users.  The ROS 2 driver
+# (realsense2_camera) selects the camera by its RealSense serial 254622070861
+# in realsense_d435_bringup/launch/d435.launch.py, not by these paths.
+#
+# If the D435 is replaced by another unit, update ID_SERIAL_SHORT below to the
+# new USB serial (check with:
+#   udevadm info -q property -p /sys/class/video4linux/video0 | grep ID_SERIAL_SHORT
+# ).  Also adjust the RealSense serial_no default in d435.launch.py.
+#
+# Mode 0666 / group video mirrors the existing Sonix wrist-camera rule
+# (99-soarm101-camera.rules), so the unprivileged user can open the nodes
+# even without relying on the desktop seat ACL.
+
+SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="0", ENV{ID_V4L_CAPABILITIES}==":capture:", ENV{ID_VENDOR_ID}=="8086", ENV{ID_MODEL_ID}=="0b07", ENV{ID_SERIAL_SHORT}=="350623020061", ENV{ID_USB_INTERFACE_NUM}=="00", MODE="0666", GROUP="video", SYMLINK+="d435-depth"
+SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="2", ENV{ID_V4L_CAPABILITIES}==":capture:", ENV{ID_VENDOR_ID}=="8086", ENV{ID_MODEL_ID}=="0b07", ENV{ID_SERIAL_SHORT}=="350623020061", ENV{ID_USB_INTERFACE_NUM}=="00", MODE="0666", GROUP="video", SYMLINK+="d435-ir"
+SUBSYSTEM=="video4linux", KERNEL=="video*", ATTR{index}=="0", ENV{ID_V4L_CAPABILITIES}==":capture:", ENV{ID_VENDOR_ID}=="8086", ENV{ID_MODEL_ID}=="0b07", ENV{ID_SERIAL_SHORT}=="350623020061", ENV{ID_USB_INTERFACE_NUM}=="03", MODE="0666", GROUP="video", SYMLINK+="d435-color d435-camera"
