@@ -99,3 +99,121 @@ table.cal th { color:var(--muted); font-weight:500; }
 .modal { width:min(92vw,460px); background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; box-shadow:0 20px 60px rgba(0,0,0,.5); }
 .modal h3 { margin:0 0 8px; font-size:16px; }
 .modal input { margin:12px 0 4px; }
+
+/* ===================== 机械臂 Harness ===================== */
+#view-harness [hidden] { display:none !important; }
+.harness-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:14px; align-items:start; }
+.harness-col { display:flex; flex-direction:column; gap:14px; min-width:0; }
+.harness-col > .card + .card { margin-top:0; }
+.harness-card { min-width:0; }
+.mono { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+
+.harness-card input[type="checkbox"] { width:auto; height:auto; padding:0; margin:0; background:initial; accent-color:var(--accent); }
+.harness-card input[type="range"] { -webkit-appearance:auto; appearance:auto; width:100%; background:transparent; border:0; padding:0; height:22px; accent-color:var(--accent); cursor:pointer; }
+.harness-card textarea { width:100%; background:var(--card2); color:var(--fg); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; font-size:13px; line-height:1.5; resize:vertical; min-height:74px; }
+.harness-card textarea:focus { outline:1px solid var(--accent); }
+.harness-card textarea::placeholder { color:#6e8296; }
+.harness-card input:disabled, .harness-card select:disabled, .harness-card textarea:disabled { opacity:.5; cursor:not-allowed; }
+.harness-card input[type="range"]:disabled { cursor:not-allowed; }
+
+.harness-inline { display:inline-flex; align-items:center; gap:6px; margin:0; font-size:12px; color:var(--muted); width:auto; flex:none; }
+.harness-inline select { width:auto; padding:6px 8px; font-size:12px; }
+.harness-toolbar { margin-top:8px; align-items:center; }
+.harness-actions { margin-top:8px; align-items:center; gap:6px; }
+.harness-actions .btn { padding:7px 10px; font-size:12px; }
+
+/* --- 3D 视图 --- */
+.harness-viewer-wrap { position:relative; margin-top:8px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#0b0f14; }
+.harness-viewer-wrap canvas { display:block; width:100%; height:380px; }
+.harness-viewer-overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:16px; background:rgba(11,15,20,.86); color:var(--muted); font-size:12px; line-height:1.7; white-space:pre-line; pointer-events:none; }
+.harness-readout { margin-top:10px; display:flex; flex-direction:column; gap:4px; font-size:12px; }
+.harness-readout > div { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; }
+.harness-readout .k { color:var(--muted); flex:none; }
+.harness-readout .v { color:var(--fg); font-size:12px; word-break:break-word; min-width:0; overflow-wrap:anywhere; }
+.harness-joint-chip { display:inline-block; margin-right:8px; white-space:nowrap; }
+.harness-joint-chip .jn { color:var(--muted); margin-right:3px; }
+.harness-slider-box { margin-top:12px; }
+.harness-slider-box summary { font-size:12px; color:var(--muted); }
+.harness-sliders { display:grid; grid-template-columns:1fr; gap:3px 18px; margin:8px 0 2px; }
+.harness-sliders .joint-row { font-size:12px; }
+.harness-sliders .joint-row label { width:112px; flex:none; margin:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11px; color:var(--muted); }
+.harness-sliders .joint-row input[type=range] { flex:1; min-width:80px; }
+.harness-sliders .joint-row .val { width:56px; text-align:right; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--fg); font-size:12px; }
+
+/* --- 摄像头 --- */
+.harness-cam-toolbar { margin-top:6px; align-items:center; }
+.harness-cam-toolbar select { width:auto; flex:0 1 auto; min-width:150px; padding:6px 8px; font-size:12px; }
+.harness-cam-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-top:10px; }
+.harness-cam-grid:empty { display:none; }
+.harness-cam-panel { border:1px solid var(--line); border-radius:10px; background:#0b0f14; overflow:hidden; display:flex; flex-direction:column; min-width:0; }
+.harness-cam-head { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:5px 6px 5px 9px; background:var(--card2); border-bottom:1px solid var(--line); font-size:12px; }
+.harness-cam-title { display:flex; align-items:center; gap:6px; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.harness-cam-kind { color:var(--muted); font-size:10px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+.harness-cam-dot { width:7px; height:7px; border-radius:50%; background:#3a4a5a; flex:none; }
+.harness-cam-panel.live .harness-cam-dot { background:var(--green); box-shadow:0 0 6px var(--green); }
+.harness-cam-panel.timeout .harness-cam-dot { background:var(--amber); }
+.harness-cam-panel.error .harness-cam-dot { background:var(--red); }
+.harness-cam-close { background:none; border:none; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; padding:2px 6px; border-radius:5px; flex:none; }
+.harness-cam-close:hover { color:var(--fg); background:#243446; }
+.harness-cam-view { position:relative; width:100%; aspect-ratio:4 / 3; max-height:230px; background:#0b0f14; overflow:hidden; }
+.harness-cam-img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; display:block; background:#0b0f14; }
+.harness-cam-panel.error .harness-cam-img { display:none; }
+.harness-cam-placeholder { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px; font-size:12px; line-height:1.6; color:var(--muted); background:radial-gradient(circle at 50% 45%, #121b25, #0b0f14 72%); pointer-events:none; }
+.harness-cam-panel.live .harness-cam-placeholder { display:none; }
+
+/* --- 手动控制 --- */
+.harness-statusbar { display:flex; flex-wrap:wrap; gap:5px 14px; margin-top:8px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:var(--card2); font-size:12px; color:var(--muted); }
+.harness-statusbar b { color:var(--fg); font-weight:600; }
+.harness-statusbar b.ok { color:var(--green); }
+.harness-statusbar b.warn { color:var(--amber); }
+.harness-statusbar b.err { color:#ffb3b3; }
+.harness-hint-err { color:#ffb3b3 !important; }
+.harness-hint-warn { color:var(--amber) !important; }
+.harness-hint-ok { color:var(--green) !important; }
+
+.harness-section { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.harness-section h3 { font-size:13px; margin-bottom:8px; }
+.harness-subhead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+.harness-subhead h3 { margin-bottom:0; }
+.harness-pose-compare { display:flex; flex-direction:column; gap:3px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; background:var(--card2); font-size:12px; margin-bottom:10px; }
+.harness-pose-compare > div { display:flex; flex-wrap:wrap; gap:4px 8px; align-items:baseline; }
+.harness-pose-compare .k { color:var(--muted); flex:none; }
+.harness-pose-compare .v { color:var(--fg); word-break:break-word; min-width:0; overflow-wrap:anywhere; }
+.harness-form { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px 10px; margin-top:8px; }
+.harness-form label { margin:0; display:flex; flex-direction:column; gap:4px; font-size:11px; color:var(--muted); }
+.harness-form label.span2 { grid-column:span 2; }
+.harness-form select, .harness-form input { width:100%; padding:7px 8px; font-size:12px; }
+.harness-dirpad { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-top:8px; }
+.harness-dirpad .btn { padding:9px 6px; text-align:center; }
+
+/* --- 对话 --- */
+.harness-chat-messages { height:340px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-top:8px; padding:10px; border:1px solid var(--line); border-radius:10px; background:#0b0f14; }
+.harness-chat-empty { color:var(--muted); font-size:12px; line-height:1.7; margin:auto; text-align:center; padding:16px 14px; }
+.harness-chat-row { display:flex; }
+.harness-chat-row.user { justify-content:flex-end; }
+.harness-chat-row.assistant { justify-content:flex-start; }
+.harness-chat-row.error { justify-content:center; }
+.harness-chat-bubble { max-width:88%; padding:8px 11px; border-radius:10px; font-size:13px; line-height:1.55; white-space:pre-wrap; word-break:break-word; }
+.harness-chat-row.user .harness-chat-bubble { background:#1b3a5c; border:1px solid #2b5580; color:#eaf3ff; border-bottom-right-radius:3px; }
+.harness-chat-row.assistant .harness-chat-bubble { background:var(--card2); border:1px solid var(--line); color:var(--fg); border-bottom-left-radius:3px; }
+.harness-chat-row.assistant.thinking .harness-chat-bubble { color:var(--muted); border-style:dashed; }
+.harness-chat-row.error .harness-chat-bubble { background:#2a0f0f; border:1px solid #5a2228; color:#ffb3b3; font-size:12px; max-width:100%; text-align:center; }
+.harness-chat-role { display:block; font-size:10px; color:var(--muted); margin-bottom:2px; letter-spacing:.5px; }
+.harness-chat-row.user .harness-chat-role { color:#9fc3ea; text-align:right; }
+.harness-chat-status { margin-top:8px; font-size:12px; color:var(--muted); min-height:18px; }
+.harness-chat-status.thinking { color:var(--accent); }
+.harness-chat-status.ok { color:var(--green); }
+.harness-chat-status.err { color:#ffb3b3; }
+.harness-chat-attach { margin-top:8px; align-items:center; gap:8px; }
+.harness-chat-attach select { width:auto; flex:0 1 auto; min-width:160px; padding:6px 8px; font-size:12px; }
+.harness-chat-actions { margin-top:8px; align-items:center; }
+
+@media (max-width: 980px) {
+  .harness-grid { grid-template-columns:1fr; }
+}
+@media (max-width: 560px) {
+  .harness-form { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .harness-viewer-wrap canvas { height:300px; }
+  .harness-chat-messages { height:300px; }
+  .harness-cam-toolbar select { min-width:0; flex:1 1 120px; }
+}

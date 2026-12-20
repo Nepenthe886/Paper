@@ -40,6 +40,7 @@
   <button data-view="endpoint">端点标定</button>
   <button data-view="camera">相机</button>
   <button data-view="teleop">远程控制</button>
+  <button data-view="harness">机械臂 Harness</button>
   <button data-view="logs">日志</button>
 </nav>
 
@@ -208,6 +209,215 @@
     </div>
   </section>
 
+  <!-- 机械臂 Harness -->
+  <section id="view-harness" class="view">
+    <div class="harness-grid">
+      <!-- 左列：URDF 3D + 手动控制 -->
+      <div class="harness-col">
+        <!-- B. follower URDF 3D 可视化 -->
+        <div class="card harness-card" id="hUrdfCard">
+          <div class="card-head">
+            <h2>follower 3D 可视化</h2>
+            <span class="pill" id="hUrdfState">未加载</span>
+          </div>
+          <div class="harness-viewer-wrap">
+            <canvas id="hUrdfCanvas" aria-label="follower URDF 3D 预览"></canvas>
+            <div class="harness-viewer-overlay" id="hUrdfOverlay"><span>3D 场景加载中…</span></div>
+          </div>
+          <div class="row harness-toolbar">
+            <button class="btn sm" type="button" data-harness-view="side" title="侧视（与实物同视角）">侧视</button>
+            <button class="btn sm" type="button" data-harness-view="iso" title="等轴视角">等轴</button>
+            <button class="btn sm" type="button" data-harness-view="top" title="俯视视角">俯视</button>
+            <button class="btn sm" type="button" id="hViewerRetry" hidden>重试加载 3D</button>
+            <span class="hint">拖拽旋转 · 滚轮缩放 · 右键平移</span>
+          </div>
+          <div class="harness-readout">
+            <div><span class="k">实际位姿（base_link，位置 m / 姿态 °）</span><span id="hActualPose" class="v mono">—</span></div>
+            <div><span class="k">实际关节（rad）</span><span id="hActualJoints" class="v mono">—</span></div>
+          </div>
+          <details class="slider-box harness-slider-box" open>
+            <summary>关节滑块：目标值（单位 rad）；松开滑块即发送全部 6 个关节目标</summary>
+            <div class="harness-sliders">
+              <div class="joint-row">
+                <label for="hJoint0" title="肩部旋转">shoulder_pan</label>
+                <input type="range" id="hJoint0" min="-1.91986" max="1.91986" step="0.005" value="0" data-joint="0">
+                <span class="val" id="hJointVal0">0.000</span>
+              </div>
+              <div class="joint-row">
+                <label for="hJoint1" title="肩部抬升">shoulder_lift</label>
+                <input type="range" id="hJoint1" min="-1.74533" max="1.74533" step="0.005" value="0" data-joint="1">
+                <span class="val" id="hJointVal1">0.000</span>
+              </div>
+              <div class="joint-row">
+                <label for="hJoint2" title="肘部弯曲">elbow_flex</label>
+                <input type="range" id="hJoint2" min="-1.69" max="1.69" step="0.005" value="0" data-joint="2">
+                <span class="val" id="hJointVal2">0.000</span>
+              </div>
+              <div class="joint-row">
+                <label for="hJoint3" title="腕部俯仰">wrist_flex</label>
+                <input type="range" id="hJoint3" min="-1.65806" max="1.65806" step="0.005" value="0" data-joint="3">
+                <span class="val" id="hJointVal3">0.000</span>
+              </div>
+              <div class="joint-row">
+                <label for="hJoint4" title="腕部旋转（M5）">wrist_roll</label>
+                <input type="range" id="hJoint4" min="-2.74385" max="2.84121" step="0.005" value="0" data-joint="4">
+                <span class="val" id="hJointVal4">0.000</span>
+              </div>
+              <div class="joint-row">
+                <label for="hJoint5" title="夹爪（M6）">gripper</label>
+                <input type="range" id="hJoint5" min="-0.174533" max="1.74533" step="0.005" value="0" data-joint="5">
+                <span class="val" id="hJointVal5">0.000</span>
+              </div>
+            </div>
+            <div class="row">
+              <button class="btn sm" type="button" id="hSlidersSync">同步当前</button>
+              <span class="hint">滑块显示目标关节角（rad）；实际关节由 /api/harness/state 每 250ms 刷新，不会覆盖目标值。「同步当前」把目标重置为实际关节。</span>
+            </div>
+          </details>
+          <div class="harness-msg" id="hUrdfMsg" data-harness-msg hidden></div>
+        </div>
+
+        <!-- C. 手动控制平台 -->
+        <div class="card harness-card" id="hManualCard">
+          <div class="card-head">
+            <h2>手动控制平台</h2>
+            <span class="pill" id="hConnPill">检测中</span>
+          </div>
+          <div class="harness-statusbar">
+            <span>连接：<b id="hStatusConn">检测中…</b></span>
+            <span>运动权限：<b id="hStatusMotion">—</b></span>
+            <span>力矩：<b id="hStatusTorque">—</b></span>
+            <span>目标位姿：<b id="hStatusSync">—</b></span>
+            <span>命令队列：<b id="hStatusQueue">空闲</b></span>
+          </div>
+          <div class="row harness-actions">
+            <button class="btn sm primary" type="button" id="hConnectBtn">连接 follower</button>
+            <button class="btn sm" type="button" id="hRetryBtn" hidden>重试连接</button>
+            <button class="btn sm" type="button" id="hUnlockBtn">解锁运动</button>
+            <button class="btn sm" type="button" id="hLockBtn">锁定</button>
+            <button class="btn sm" type="button" id="hTorqueRestoreBtn">使能保持</button>
+            <button class="btn sm" type="button" id="hTorqueReleaseBtn">释放力矩</button>
+            <button class="btn sm danger" type="button" id="hEstopBtn">急停</button>
+            <button class="btn sm" type="button" id="hSyncBtn">同步当前</button>
+          </div>
+          <p class="hint" id="hConnHint">正在读取状态…</p>
+          <p class="hint" id="hGateHint">正在检测运动条件…</p>
+          <div class="harness-msg" id="hMsg" data-harness-msg hidden></div>
+
+          <div class="harness-section">
+            <h3>位姿目标（IK）</h3>
+            <div class="harness-pose-compare">
+              <div><span class="k">实际位姿</span><span id="hManualActualPose" class="v mono">—</span></div>
+              <div><span class="k">目标位姿</span><span id="hTargetPose" class="v mono">—</span></div>
+            </div>
+            <div class="harness-form">
+              <label for="hPoseX">X（米）<input type="number" id="hPoseX" step="0.005" value="0.3" inputmode="decimal"></label>
+              <label for="hPoseY">Y（米）<input type="number" id="hPoseY" step="0.005" value="0" inputmode="decimal"></label>
+              <label for="hPoseZ">Z（米）<input type="number" id="hPoseZ" step="0.005" value="0.2" inputmode="decimal"></label>
+              <label for="hPoseRoll">Roll（度）<input type="number" id="hPoseRoll" step="1" value="0" inputmode="decimal"></label>
+              <label for="hPosePitch">Pitch（度）<input type="number" id="hPosePitch" step="1" value="0" inputmode="decimal"></label>
+              <label for="hPoseYaw">Yaw（度）<input type="number" id="hPoseYaw" step="1" value="0" inputmode="decimal"></label>
+              <label for="hIkMode" class="span2">IK 模式
+                <select id="hIkMode">
+                  <option value="pose">位置 + 姿态（pose）</option>
+                  <option value="position" selected>仅位置（position，忽略姿态）</option>
+                </select>
+              </label>
+              <label for="hGripperPct">夹爪开合（0–100%）<input type="number" id="hGripperPct" min="0" max="100" step="1" value="50" inputmode="decimal"></label>
+            </div>
+            <p class="hint">坐标约定：<b>base_link</b>（X 前 / Y 左 / Z 上）；位置单位米，姿态输入为度、发送时换算为弧度。夹爪 0%=闭合、100%=张开。IK 模式默认<b>仅位置</b>（5DOF 机械臂最可靠）；需要同时控制 Roll/Pitch/Yaw 时请选<b>位置 + 姿态</b>，不可达姿态会报错且不动作。</p>
+            <div class="row">
+              <button class="btn primary" type="button" id="hMoveBtn">移动到目标</button>
+              <span class="hint">IK 种子 = 本地目标臂关节；成功后目标位姿以 IK 返回结果为准（仅位置模式下姿态也会被校正，避免漂移）。</span>
+            </div>
+          </div>
+
+          <div class="harness-section">
+            <div class="harness-subhead">
+              <h3>方向移动（仅位置 IK）</h3>
+              <label class="harness-inline" for="hDirStep">步长
+                <select id="hDirStep">
+                  <option value="0.01" selected>1 cm</option>
+                  <option value="0.02">2 cm</option>
+                  <option value="0.05">5 cm</option>
+                </select>
+              </label>
+            </div>
+            <div class="harness-dirpad">
+              <button class="btn" type="button" id="hDirUp" data-harness-dir="up">上（+Z）</button>
+              <button class="btn" type="button" id="hDirFwd" data-harness-dir="fwd">前（+X）</button>
+              <button class="btn" type="button" id="hDirLeft" data-harness-dir="left">左（+Y）</button>
+              <button class="btn" type="button" id="hDirDown" data-harness-dir="down">下（−Z）</button>
+              <button class="btn" type="button" id="hDirBack" data-harness-dir="back">后（−X）</button>
+              <button class="btn" type="button" id="hDirRight" data-harness-dir="right">右（−Y）</button>
+            </div>
+            <p class="hint">以当前「目标位姿」为基准平移所选步长（mode=position，保持目标姿态输入不变）。base_link：前=+X、后=−X、左=+Y、右=−Y、上=+Z、下=−Z。快速连点会按顺序逐条执行，不会丢失步数。</p>
+          </div>
+
+          <div class="harness-section">
+            <h3>腕部旋转（M5）与夹爪（M6）</h3>
+            <div class="row harness-actions">
+              <button class="btn" type="button" id="hWristLeft">左转 −10°</button>
+              <button class="btn" type="button" id="hWristRight">右转 +10°</button>
+              <span class="hint">左转 = wrist_roll −10°，右转 = wrist_roll +10°（超出限位时自动截断）。</span>
+            </div>
+            <div class="row harness-actions">
+              <button class="btn" type="button" id="hGripperOpen">张开（100%）</button>
+              <button class="btn" type="button" id="hGripperClose">闭合（0%）</button>
+              <button class="btn" type="button" id="hGripperApply">按输入开合</button>
+              <span class="hint">直接以「本地目标臂关节 + 夹爪弧度」发送 /api/harness/command；夹爪弧度按上方「夹爪开合」输入换算。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列：摄像头 + 对话 -->
+      <div class="harness-col">
+        <!-- A. 摄像头显示 -->
+        <div class="card harness-card" id="hCameraCard">
+          <div class="card-head">
+            <h2>摄像头画面</h2>
+            <span class="pill" id="hCameraSummary">已关闭</span>
+          </div>
+          <div class="row harness-cam-toolbar">
+            <label class="harness-inline" for="hCamAdd">添加画面</label>
+            <select id="hCamAdd"></select>
+            <button class="btn sm" type="button" id="hCamAddBtn">添加</button>
+            <button class="btn sm" type="button" id="hCamReloadBtn">重新加载全部</button>
+          </div>
+          <p class="hint" id="hCamHint">切到本标签页后启动 MJPEG 画面流。</p>
+          <div class="harness-cam-grid" id="hCamGrid"></div>
+          <p class="hint">画面为同源 MJPEG 流；无画面时显示占位提示（如等待 RealSense 驱动），可点「重新加载全部」重试。关闭面板即断开对应推流。</p>
+        </div>
+
+        <!-- D. 与本地模型对话 -->
+        <div class="card harness-card" id="hChatCard">
+          <div class="card-head">
+            <h2>与本地模型对话</h2>
+            <span class="pill" id="hChatModelPill">qwen3-vl:8b</span>
+          </div>
+          <div class="harness-chat-messages" id="hChatMessages" aria-live="polite">
+            <div class="harness-chat-empty" id="hChatEmpty">还没有对话。可以问模型“桌上有什么物体？”，勾选「附带当前画面」让它结合画面回答。</div>
+          </div>
+          <div class="harness-chat-status" id="hChatStatus">就绪（模型加载后首次回答可能需要 10–90 秒）</div>
+          <div class="row harness-chat-attach">
+            <label class="harness-inline"><input type="checkbox" id="hChatAttach"> 附带当前画面</label>
+            <select id="hChatAttachKind" disabled>
+              <option value="wrist" selected>腕部相机（wrist）</option>
+              <option value="d435_rgb">D435 RGB（d435_rgb）</option>
+            </select>
+          </div>
+          <textarea id="hChatInput" rows="3" placeholder="输入问题…（Enter 发送，Shift+Enter 换行）"></textarea>
+          <div class="row harness-chat-actions">
+            <button class="btn primary" type="button" id="hChatSend">发送</button>
+            <button class="btn sm" type="button" id="hChatClear">清空对话</button>
+            <span class="hint">多轮对话保留最近 20 条历史；等待回答时可继续操作机械臂。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- 日志 -->
   <section id="view-logs" class="view">
     <div class="card">
@@ -239,5 +449,6 @@
   </div>
 </div>
 <script type="module" src="/app.js"></script>
+<script type="module" src="/harness.js"></script>
 </body>
 </html>

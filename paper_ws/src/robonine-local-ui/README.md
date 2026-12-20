@@ -136,3 +136,44 @@ robonine-local-ui/
 - 停止：正常停止会让从臂**保持当前位置**（力矩仍开）；按**急停**立即切断从臂力矩。异常时自动断电。
 - 起始位置超出限位、限位无效、主臂力矩未关、使能后保护状态异常都会在启动前/后拒绝并提示。
 - 方向映射默认 `direction=1`（与官方默认一致）；如个别关节方向相反，需要再增加反向开关。
+
+---
+
+## 机械臂 Harness 综合页（2026-12-20 新增）
+
+页面顶部标签栏新增 **「机械臂 Harness」**（位于「远程控制」与「日志」之间）。切换进去是一个单页综合界面，包含四块：
+
+| 区域 | 内容 |
+|---|---|
+| 摄像头画面 | D435 RGB、D435 深度（16UC1 彩色化）、腕部相机；面板可 × 关闭、用「添加画面」加回，选择存 localStorage；MJPEG 流 |
+| follower 3D 可视化 | `web/models/so101/follower.urdf`（Three.js `viewer.js`）；每 250ms 用实际关节角刷新，显示实际位姿/关节读数；6 个关节滑块（松开即发 6 关节目标） |
+| 手动控制平台 | X/Y/Z(m)、Roll/Pitch/Yaw(°)、夹爪 0–100%、IK 模式（仅位置/位置+姿态）；上/下/左/右/前/后方向键（1/2/5cm）；腕部 M5 左/右转 ±10°；夹爪张开/闭合/按输入开合；连接、解锁/锁定、使能保持/释放、急停、同步当前 |
+| 对话 | 与本地 Ollama `qwen3-vl:8b` 多轮对话；可选「附带当前画面」把腕部或 D435 RGB 当前帧随消息发送 |
+
+### 控制链路（不依赖 Gazebo / real_bring_up）
+
+```text
+浏览器 Harness 页
+  ├─ 3D/状态/方向键/输入 ──► /api/harness/state、/move、/command
+  │       └─ server/index.mjs ──► STS32XX 串口（/dev/soarm101-follower）
+  │              映射/IK：server/harness_kinematics.mjs（与 real/bring_up 的 C++ IK 数值等价）
+  │              标定：../real/bring_up/config/follower_calibration.yaml（cpr/signs/预期 positionCorrection）
+  ├─ 相机 ──► /api/harness/camera/<wrist|d435_rgb|d435_depth> ──► server/harness_camera.py
+  │            D435 走 ROS 话题 /camera/color/image_raw、/camera/aligned_depth_to_color/image_raw
+  │            腕部走 V4L2（/dev/soarm101-camera → /dev/video0）
+  └─ 对话 ──► /api/harness/chat ──► Ollama http://127.0.0.1:11434/api/chat（qwen3-vl:8b）
+```
+
+- **URDF 与真机映射**：复用 2026-12-15 的 follower 端点标定（`counts_per_radian`、全 +1 方向、零位 2048），`angle=(count-2048)/cpr`，下发前校验 EEPROM `positionCorrection` 与配置一致，并同时夹到 URDF 限位与舵机 EEPROM 限位。
+- **IK**：`server/harness_kinematics.mjs` 为 `real/bring_up/src/ik_solver.cpp` 的纯 JS 移植（DLS、位置/姿态模式、限位/步长/容差参数一致）；FK/IK 自测见 `_scratch` 记录。5DOF 下「位置+姿态」仅对可达姿态成功，**默认用「仅位置」**平移；姿态不可达时返回错误且不动作。
+- **相机准备**：`./start.sh` 会 source ROS 2/paper_ws 环境；若 `realsense2_camera_node` 未运行则后台启动 `ros2 launch realsense_d435_bringup d435.launch.py`（日志 `logs/realsense_driver.log`；设 `SOARM_NO_D435=1` 可跳过）。腕部相机直接 V4L2，不与 ROS 驱动冲突。
+- **对话**：需要 `multimodal_models` 的 Ollama 服务在 `127.0.0.1:11434` 且已有 `qwen3-vl:8b`（见 `../multimodal_models/README.md`）；可用 `SOARM_HARNESS_MODEL` / `SOARM_HARNESS_OLLAMA` 覆盖。模型首次回答约 10–90 秒，页面会显示“模型思考中…”。
+- **安全**：默认只读，必须点「解锁运动」+「使能保持」后方向/关节按钮才可用；急停立即断力矩并恢复只读；启动 `follower` 连接/使能前请托住机械臂并清空运动范围。当前串口与旧标签页共用，**不要同时运行 real_bring_up/follower_bridge、官方 CLI 或遥操作**，否则会抢占 `/dev/soarm101-follower`；腕部相机同一时刻只能被一个画面流打开（关闭旧「相机」标签的预览或 Harness 面板即可）。
+- **相关文件**：`web/harness.js`（新前端逻辑）、`server/harness_kinematics.mjs`、`server/harness_camera.py`、`server/harness_camera.sh`、`start.sh`（自动启动 D435）、`server/index.mjs` 中 `/api/harness/*` 段。
+
+### 常驻运行（用户级 systemd 服务）
+
+- 已安装用户级服务 `robonine-local-ui`（源文件 `service/robonine-local-ui.service` → `~/.config/systemd/user/robonine-local-ui.service`，`Restart=always`，配合已开启的 linger 可在注销后继续运行）。
+- 状态/重启/日志：`systemctl --user status robonine-local-ui`；`./start.sh`（无参数时若服务在运行会自动转为重启该服务，避免双实例）；`journalctl --user -u robonine-local-ui -f`；应用日志仍在 `logs/ui-<日期>.log`。
+- 需要 `./start.sh --mock` 或其它启动参数时，请先 `systemctl --user stop robonine-local-ui`。
+- 2026-12-20 修复：`web/viewer.js` 的 `_tick` 之前把 urdf-loader 的 `jointValue`（数组，如 `[0.35]`）当标量插值，导致 3D 模型只显示初始姿态、不随真机运动；已改为读取 `jointValue[0]`，刷新页面后 URDF 会随实际关节实时更新。

@@ -1,0 +1,9 @@
+[信息] 图片: test_images/test1.jpg  尺寸: (1270, 956)  模型: qwen3-vl:8b  num_ctx: 8192  服务: http://127.0.0.1:11434  结构化: 是
+[信息] 正在请求 Ollama（首次加载模型可能需要几十秒）...
+[信息] 总耗时: 48.68s | 服务端 total: 48.67s | 加载模型: 0.00s
+[信息] 生成: 1261 tokens, 57.02 tok/s | 输入: 1411 tokens (26.48s)
+[信息] 模型返回了 thinking 内容（1745 字符），未计入 stdout。
+[信息] 识别到 2 个物体:
+  - 绿色塑料块  bbox=[0, 260, 340, 956]  conf=0.9
+  - 橙色六面体  bbox=[420, 470, 580, 750]  conf=0.9
+[信息] 已保存 JSON 到 results/test1.detect.default.json

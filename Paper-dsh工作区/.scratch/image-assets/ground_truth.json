@@ -1,0 +1,363 @@
+{
+  "schema_version": "1.0",
+  "dataset": "qwen3-vl-8b-acceptance-test-images",
+  "created": "2026-12-18",
+  "description": "T3 图片物体识别验收测试图片的近似真值标注：每张图给出预期可识别物体、中文/英文名与近似像素 bbox。",
+  "coordinate_system": {
+    "origin": "top-left (0, 0)",
+    "x_axis": "right",
+    "y_axis": "down",
+    "unit": "pixel",
+    "bbox_format": "[x1, y1, x2, y2]",
+    "bbox_semantics": "x1,y1 为左上角，x2,y2 为右下角（半开区间语义）；贴边物体按图像边界裁剪。",
+    "image_size_reference": "每个 image 条目的 width/height 即最终 jpg 的像素尺寸；bbox 坐标均基于该尺寸。",
+    "approx": true,
+    "approx_tolerance_px": 25,
+    "note": "所有 bbox 均为人工目测的近似值（approx=true，误差约 ±15~25 px），用于判断模型给出的物体名称与大致位置是否合理，不用于严格像素级评测。"
+  },
+  "summary": {
+    "image_count": 4,
+    "primary_object_counts": {
+      "test1.jpg": 4,
+      "test2.jpg": 5,
+      "test3.jpg": 5,
+      "test4.jpg": 5
+    },
+    "total_objects_including_secondary": 23,
+    "sources": {
+      "real_robot_scene": ["test1.jpg"],
+      "downloaded_photos": ["test2.jpg", "test3.jpg", "test4.jpg"],
+      "generated": []
+    }
+  },
+  "images": [
+    {
+      "file": "test1.jpg",
+      "width": 1270,
+      "height": 956,
+      "bytes": 77393,
+      "short_side": 956,
+      "sha256": "4663b13fc82f477e09076c3ba943a8485bd62e034ca80f028be03239dbaacef8",
+      "source": {
+        "type": "real_robot_wrist_camera",
+        "provider": "SO-ARM100 仓库自带真实腕部相机观测（由 Lead 从本机工作区提供）",
+        "original_file": ".scratch/mm-camera/soarm_sample_observation.png",
+        "url": null,
+        "license": "SO-ARM100 上游仓库示例数据；如对外再分发请核对上游许可",
+        "attribution": "SO-ARM100 / SO-ARM101 sample observation"
+      },
+      "scene": "真实机械臂腕部相机俯视特写：白色桌面和米色纸板围边，左侧绿色形状分类盒（带圆形、三角形等孔洞），画面中央一枚橙色五边形积木，前景左右两根黑色夹爪指。",
+      "scene_zh": "真实机械臂腕部相机俯视特写：绿色形状分类盒、橙色五边形积木和黑色机械臂夹爪。",
+      "primary_object_count": 4,
+      "expected_object_count": 4,
+      "objects": [
+        {
+          "id": "green_shape_sorting_box",
+          "name": "green shape sorting box",
+          "name_zh": "绿色形状分类盒",
+          "aliases": ["shape sorter", "green box", "绿色积木盒", "形状分类盒", "绿色盒子"],
+          "bbox": [0, 250, 460, 956],
+          "approx": true,
+          "primary": true,
+          "notes": "画面左侧的大号绿色塑料形状分类盒，可见圆形、三角形等孔洞；左边缘和下边缘被画面裁剪。"
+        },
+        {
+          "id": "orange_pentagonal_block",
+          "name": "orange pentagonal block",
+          "name_zh": "橙色五边形积木",
+          "aliases": ["orange block", "orange pentagon block", "橙色积木", "橙色五边形块"],
+          "bbox": [530, 452, 750, 732],
+          "approx": true,
+          "primary": true,
+          "notes": "画面中央的橙色五边形棱柱积木，边缘清晰，无遮挡。"
+        },
+        {
+          "id": "robot_gripper_left_finger",
+          "name": "robot gripper left finger",
+          "name_zh": "机械臂夹爪左指",
+          "aliases": ["left gripper finger", "black gripper finger", "夹爪", "左夹爪", "机械臂夹爪"],
+          "bbox": [222, 598, 438, 956],
+          "approx": true,
+          "primary": true,
+          "notes": "前景左侧的黑色夹爪指，从画面底部伸入；与右指属于同一个机械臂夹爪，因中间隔着橙色积木，GT 中拆成两个独立物体分别标注。下边缘被画面裁剪。"
+        },
+        {
+          "id": "robot_gripper_right_finger",
+          "name": "robot gripper right finger",
+          "name_zh": "机械臂夹爪右指",
+          "aliases": ["right gripper finger", "black gripper finger", "夹爪", "右夹爪", "机械臂夹爪"],
+          "bbox": [765, 592, 1145, 956],
+          "approx": true,
+          "primary": true,
+          "notes": "前景右侧的黑色夹爪指，从画面底部伸入；下边缘被画面裁剪。与左指为同一夹爪的两指。"
+        }
+      ],
+      "notes": "真实机械臂场景主图（非本次现场抓帧，来源为 SO-ARM100 仓库示例腕部观测）。背景中还有白色桌面、米色纸板边框和阴影，不计入主物体。若模型把两指合并回答为“机械臂夹爪/robot gripper”，位置大致覆盖 [222,592,1145,956] 亦视为合理。"
+    },
+    {
+      "file": "test2.jpg",
+      "width": 1280,
+      "height": 960,
+      "bytes": 85803,
+      "short_side": 960,
+      "sha256": "e774cc0ecce8e89524b4051160fdc4f2990f8399fde7745597ce36b758aca2e9",
+      "source": {
+        "type": "downloaded_stock_photo",
+        "provider": "Pexels",
+        "author": "Abhilash Sahoo",
+        "photo_id": "3893072",
+        "url": "https://www.pexels.com/photo/macbook-beside-white-notebook-and-pen-3893072/",
+        "download_url": "https://images.pexels.com/photos/3893072/pexels-photo-3893072.jpeg?auto=compress&cs=tinysrgb&w=1280",
+        "license": "Pexels License（可免费使用，无需署名；https://www.pexels.com/license/）",
+        "attribution": "Photo by Abhilash Sahoo on Pexels"
+      },
+      "scene": "白色桌面俯拍办公文具平铺：左侧银色笔记本电脑（部分出画）、中间白色空白线圈笔记本、右上角白色马克杯装深色咖啡、右侧白色智能手机、下方透明笔杆圆珠笔和黑色笔帽。",
+      "scene_zh": "白色桌面俯拍：笔记本电脑、线圈笔记本、咖啡杯、智能手机、圆珠笔（及笔帽）。",
+      "primary_object_count": 5,
+      "expected_object_count": 6,
+      "objects": [
+        {
+          "id": "laptop",
+          "name": "laptop",
+          "name_zh": "笔记本电脑",
+          "aliases": ["notebook computer", "MacBook", "电脑", "笔记本(电脑)"],
+          "bbox": [0, 0, 438, 882],
+          "approx": true,
+          "primary": true,
+          "notes": "左侧银色笔记本电脑，仅部分出画（上边和左边被裁剪），可见键盘、触控板和屏幕一角。注意不要与线圈笔记本混淆。"
+        },
+        {
+          "id": "spiral_notebook",
+          "name": "spiral notebook",
+          "name_zh": "线圈笔记本",
+          "aliases": ["notebook", "notepad", "binder notebook", "本子", "笔记本"],
+          "bbox": [398, 148, 940, 748],
+          "approx": true,
+          "primary": true,
+          "notes": "画面中央偏左的白色空白线圈本，黑色线圈在左侧；右下角被笔的标注区相邻但无遮挡。"
+        },
+        {
+          "id": "coffee_mug",
+          "name": "coffee mug",
+          "name_zh": "咖啡杯",
+          "aliases": ["mug", "cup", "cup of coffee", "马克杯", "杯子"],
+          "bbox": [948, 62, 1205, 355],
+          "approx": true,
+          "primary": true,
+          "notes": "右上角白色陶瓷马克杯，内有深色咖啡/茶，杯柄朝右下。"
+        },
+        {
+          "id": "smartphone",
+          "name": "smartphone",
+          "name_zh": "智能手机",
+          "aliases": ["phone", "mobile phone", "iPhone", "手机"],
+          "bbox": [1020, 358, 1255, 705],
+          "approx": true,
+          "primary": true,
+          "notes": "右侧白色/银色智能手机，屏幕为黑色，斜放。"
+        },
+        {
+          "id": "ballpoint_pen",
+          "name": "pen",
+          "name_zh": "圆珠笔",
+          "aliases": ["ballpoint pen", "ball pen", "透明笔", "笔"],
+          "bbox": [700, 700, 1015, 855],
+          "approx": true,
+          "primary": true,
+          "notes": "下方斜放的透明笔杆黑色墨水圆珠笔，笔尖朝右上；笔帽已取下放在左侧。"
+        },
+        {
+          "id": "pen_cap",
+          "name": "pen cap",
+          "name_zh": "笔帽",
+          "aliases": ["cap", "笔盖"],
+          "bbox": [562, 778, 692, 850],
+          "approx": true,
+          "primary": false,
+          "notes": "次要物体：黑色笔帽，位于圆珠笔左侧；模型若把“pen + pen cap”合并为笔亦视为合理。"
+        }
+      ],
+      "notes": "平面俯拍、物体分离、无遮挡，适合验证多物体枚举与位置。白色底面为桌面，不计入物体。"
+    },
+    {
+      "file": "test3.jpg",
+      "width": 1280,
+      "height": 823,
+      "bytes": 161791,
+      "short_side": 823,
+      "sha256": "305014fdaddbd135b7051c92b806eee8997cbaf5d731d02fce6f79e6c64dc0ab",
+      "source": {
+        "type": "downloaded_stock_photo",
+        "provider": "Pexels",
+        "author": "Matvei",
+        "photo_id": "36667065",
+        "url": "https://www.pexels.com/photo/still-life-with-cat-bottle-and-fruits-36667065/",
+        "download_url": "https://images.pexels.com/photos/36667065/pexels-photo-36667065.jpeg?auto=compress&cs=tinysrgb&w=1280",
+        "license": "Pexels License（可免费使用，无需署名；https://www.pexels.com/license/）",
+        "attribution": "Photo by Matvei on Pexels"
+      },
+      "scene": "静物摄影：木桌上从左到右依次为一只橘色长毛猫、蓝色玻璃瓶、绿色条纹西瓜；前景有一串青葡萄（绿葡萄）和一小串紫红葡萄；背景为灰色纹理幕布。",
+      "scene_zh": "静物场景：橘猫、蓝色玻璃瓶、西瓜、青葡萄、红葡萄。",
+      "primary_object_count": 5,
+      "expected_object_count": 5,
+      "objects": [
+        {
+          "id": "cat",
+          "name": "cat",
+          "name_zh": "猫",
+          "aliases": ["orange cat", "ginger cat", "kitten", "橘猫", "橘色猫", "猫咪"],
+          "bbox": [228, 208, 1245, 668],
+          "approx": true,
+          "primary": true,
+          "notes": "橘色长毛猫，趴在木桌左侧，一只前爪伸到左前方。注意：猫尾从西瓜右侧绕出（约 [1040, 495, 1245, 650]），因此“含尾巴的完整 bbox”横跨到画面右侧；若模型只框猫身（约 [228, 208, 705, 668]）同样合理。"
+        },
+        {
+          "id": "blue_glass_bottle",
+          "name": "blue glass bottle",
+          "name_zh": "蓝色玻璃瓶",
+          "aliases": ["blue bottle", "glass bottle", "bottle", "蓝瓶子", "玻璃瓶", "瓶子"],
+          "bbox": [648, 84, 794, 670],
+          "approx": true,
+          "primary": true,
+          "notes": "画面中央的深蓝色细颈玻璃瓶，竖直摆放，底部被葡萄遮挡一小部分。"
+        },
+        {
+          "id": "watermelon",
+          "name": "watermelon",
+          "name_zh": "西瓜",
+          "aliases": ["whole watermelon", "西瓜（整只）"],
+          "bbox": [752, 404, 1058, 682],
+          "approx": true,
+          "primary": true,
+          "notes": "画面右侧的整只绿色条纹西瓜。"
+        },
+        {
+          "id": "green_grapes",
+          "name": "green grapes",
+          "name_zh": "青葡萄",
+          "aliases": ["grapes", "bunch of green grapes", "绿葡萄", "葡萄"],
+          "bbox": [488, 590, 718, 712],
+          "approx": true,
+          "primary": true,
+          "notes": "前景中央偏左的一串青绿色葡萄，带枝梗。"
+        },
+        {
+          "id": "red_grapes",
+          "name": "red grapes",
+          "name_zh": "紫红葡萄",
+          "aliases": ["purple grapes", "red grape bunch", "红葡萄", "紫葡萄", "葡萄"],
+          "bbox": [995, 598, 1140, 698],
+          "approx": true,
+          "primary": true,
+          "notes": "右下角的一小串紫红色葡萄，位于西瓜右侧。"
+        }
+      ],
+      "notes": "物体类型丰富（动物+瓶子+水果）。若模型把两串葡萄合并为一个“葡萄/grapes”物体（覆盖 [488,590,1140,712]）应视作可接受。木桌与灰色背景不计入物体。"
+    },
+    {
+      "file": "test4.jpg",
+      "width": 1280,
+      "height": 960,
+      "bytes": 360643,
+      "short_side": 960,
+      "sha256": "45f278e78b9706d0f12a731ad4b225472c2f1589a21eca11f782cd73e8089b9a",
+      "source": {
+        "type": "downloaded_stock_photo",
+        "provider": "Pexels",
+        "author": "energepic.com",
+        "photo_id": "175039",
+        "url": "https://www.pexels.com/photo/175039/",
+        "download_url": "https://images.pexels.com/photos/175039/pexels-photo-175039.jpeg?auto=compress&cs=tinysrgb&w=1280",
+        "license": "Pexels License（可免费使用，无需署名；https://www.pexels.com/license/）",
+        "attribution": "Photo by energepic.com on Pexels"
+      },
+      "scene": "旧木工台俯拍工具平铺：羊角锤、黄蓝柄钢丝钳（老虎钳）、红柄螺丝刀、活动扳手、卷尺（标有 2 METER）；周围散放 4 支灰白色塑料膨胀管、一组金属批头、3 个红/橙色小塑料膨胀管。",
+      "scene_zh": "木工台工具平铺：锤子、钳子、螺丝刀、活动扳手、卷尺，以及膨胀管和批头等小件。",
+      "primary_object_count": 5,
+      "expected_object_count": 8,
+      "objects": [
+        {
+          "id": "claw_hammer",
+          "name": "hammer",
+          "name_zh": "羊角锤",
+          "aliases": ["claw hammer", "锤子", "榔头", "铁锤"],
+          "bbox": [355, 130, 872, 822],
+          "approx": true,
+          "primary": true,
+          "notes": "画面中央斜放的羊角锤，金属锤头在左上、黑色手柄伸向右下；bbox 与钳子、扳手的标注重叠属正常（工具斜向摆放）。"
+        },
+        {
+          "id": "combination_pliers",
+          "name": "pliers",
+          "name_zh": "钳子",
+          "aliases": ["combination pliers", "wire pliers", "钢丝钳", "老虎钳"],
+          "bbox": [160, 383, 518, 912],
+          "approx": true,
+          "primary": true,
+          "notes": "画面左下侧的黄黑双色柄钳子，钳口朝上，两只手柄分别向左下和正下方伸出。"
+        },
+        {
+          "id": "screwdriver",
+          "name": "screwdriver",
+          "name_zh": "螺丝刀",
+          "aliases": ["red screwdriver", "flathead screwdriver", "螺丝起子", "起子", "改锥"],
+          "bbox": [630, 48, 1185, 468],
+          "approx": true,
+          "primary": true,
+          "notes": "从上方中部斜向右下的螺丝刀：金属长杆在左上，红色半透明手柄在右下。"
+        },
+        {
+          "id": "adjustable_wrench",
+          "name": "adjustable wrench",
+          "name_zh": "活动扳手",
+          "aliases": ["wrench", "spanner", "adjustable spanner", "扳手", "活口扳手"],
+          "bbox": [735, 418, 1085, 705],
+          "approx": true,
+          "primary": true,
+          "notes": "画面中右侧的银色活动扳手，钳口在左上，深蓝色包胶手柄伸向右下。"
+        },
+        {
+          "id": "tape_measure",
+          "name": "tape measure",
+          "name_zh": "卷尺",
+          "aliases": ["measuring tape", "measure tape", "卷尺（2 METER）", "尺子"],
+          "bbox": [508, 648, 690, 825],
+          "approx": true,
+          "primary": true,
+          "notes": "画面下方中央的方形卷尺，黑黄标签上印有“2 METER”和条形码。"
+        },
+        {
+          "id": "wall_plugs",
+          "name": "wall plugs",
+          "name_zh": "塑料膨胀管",
+          "aliases": ["wall anchors", "plastic anchors", "expansion plugs", "膨胀螺丝管", "胶塞"],
+          "bbox": [85, 225, 320, 528],
+          "approx": true,
+          "primary": false,
+          "notes": "次要物体：左侧 4 排灰白色塑料膨胀管，带连排包装条。"
+        },
+        {
+          "id": "screwdriver_bits",
+          "name": "screwdriver bits",
+          "name_zh": "螺丝刀批头",
+          "aliases": ["bits", "driver bits", "批头", "螺丝批头"],
+          "bbox": [678, 195, 940, 420],
+          "approx": true,
+          "primary": false,
+          "notes": "次要物体：画面中上部散放的一组金属批头（约 10 支）。"
+        },
+        {
+          "id": "small_wall_anchors",
+          "name": "small plastic wall anchors",
+          "name_zh": "小塑料膨胀管",
+          "aliases": ["red and orange anchors", "screw caps", "塑料胶塞", "红色膨胀管"],
+          "bbox": [925, 408, 1045, 558],
+          "approx": true,
+          "primary": false,
+          "notes": "次要物体：扳手右侧 3 个红/橙色小塑料膨胀管；模型可能忽略或称为小塑料件，属可接受范围。"
+        }
+      ],
+      "notes": "主物体为 5 件大工具（锤子、钳子、螺丝刀、活动扳手、卷尺），另有 3 类小件作为次要物体；评估主物体召回时建议以 primary=true 的 5 个为准。"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[Unit]
+Description=SO-ARM101 local console (robonine-local-ui) web harness
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/nepenthe/zmf/Paper/paper_ws/src/robonine-local-ui
+Environment=HOME=/home/nepenthe
+Environment=PATH=/home/nepenthe/.nvm/versions/node/v26.13.0/bin:/home/nepenthe/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=SOARM_WS=/home/nepenthe/zmf/Paper/paper_ws
+ExecStart=/home/nepenthe/zmf/Paper/paper_ws/src/robonine-local-ui/start.sh
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

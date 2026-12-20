@@ -1,0 +1,14 @@
+[信息] ROS 话题 /camera/color/image_raw 抓帧: captures/ros_scene.jpg (640x480)
+[信息] 调用识别: /usr/bin/python3 /home/nepenthe/zmf/Paper/paper_ws/src/multimodal_models/scripts/qwen3vl_detect.py captures/ros_scene.jpg --model qwen3-vl:8b --host http://127.0.0.1:11434 --num-ctx 8192 --save-json results/ros_scene.detect.json
+[信息] 图片: captures/ros_scene.jpg  尺寸: (640, 480)  模型: qwen3-vl:8b  num_ctx: 8192  服务: http://127.0.0.1:11434  结构化: 是
+[信息] 正在请求 Ollama（首次加载模型可能需要几十秒）...
+[信息] 总耗时: 72.13s | 服务端 total: 72.13s | 加载模型: 0.00s
+[信息] 生成: 4062 tokens, 57.21 tok/s | 输入: 1277 tokens (0.86s)
+[信息] 模型返回了 thinking 内容（5761 字符），未计入 stdout。
+[信息] bbox 0–1000 归一化→像素: 鼠标 [859.0, 312.0, 937.0, 416.0] -> [550, 150, 600, 200]
+[信息] bbox 0–1000 归一化→像素: 钥匙 [937.0, 416.0, 1000.0, 625.0] -> [600, 200, 640, 300]
+[信息] 坐标约定: 模型按 0–1000 归一化返回，已换算为像素坐标；如模型实际返回像素坐标，请加 --coord-mode pixel
+[信息] 识别到 2 个物体:
+  - 鼠标  bbox=[550, 150, 600, 200]  conf=0.9
+  - 钥匙  bbox=[600, 200, 640, 300]  conf=0.8
+[信息] 已保存 JSON 到 results/ros_scene.detect.json

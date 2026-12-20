@@ -20,6 +20,7 @@ import os from 'node:os'
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
+import { solveIK as hkSolveIK, fk as hkFk, ARM_JOINT_NAMES as HK_ARM_JOINT_NAMES, JOINT_NAMES as HK_JOINT_NAMES, URDF_LIMITS as HK_URDF_LIMITS } from './harness_kinematics.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.resolve(__dirname, '..')
@@ -144,7 +145,7 @@ function loadBusLib() {
   try { return req(BUS_LIB_PATH) } catch { return null }
 }
 
-const READ_KEYS = ['firmwareMajor', 'firmwareMinor', 'presentPosition', 'presentVoltage', 'presentTemperature', 'servoStatus', 'moving']
+const READ_KEYS = ['firmwareMajor', 'firmwareMinor', 'presentPosition', 'presentVoltage', 'presentTemperature', 'servoStatus', 'moving', 'torqueEnable']
 
 class RealBus {
   constructor(port) { this.port = port; this.servo = null; this.ids = [] }
@@ -224,7 +225,7 @@ class MockBus {
     }
     return this.ids.map(id => ({
       id, presentPosition: this.pos[id], presentVoltage: 120, presentTemperature: 33,
-      servoStatus: 0, firmwareMajor: 9, firmwareMinor: 0, moving: this.target[id] !== this.pos[id] ? 1 : 0,
+      servoStatus: 0, firmwareMajor: 9, firmwareMinor: 0, moving: this.target[id] !== this.pos[id] ? 1 : 0, torqueEnable: 1,
       voltage: '12.0',
     }))
   }
@@ -1409,6 +1410,332 @@ async function endpointApply(role, confirm) {
   return { ok: true, role, rows }
 }
 
+/* ---------------- Harness（机械臂综合控制：URDF/IK/相机/对话） ---------------- */
+// 与 real_bring_up/config/follower_calibration.yaml 共用同一套 follower 端点标定：
+//   angle_i = refAngle_i + sign_i * (count_i - refCount_i) / cpr_i
+//   count_i = refCount_i + sign_i * (angle_i - refAngle_i) * cpr_i
+const HARNESS_CAL_PATH = path.resolve(APP_ROOT, '..', 'real', 'bring_up', 'config', 'follower_calibration.yaml')
+const HARNESS_MODEL = process.env.SOARM_HARNESS_MODEL || 'qwen3-vl:8b'
+const HARNESS_OLLAMA = process.env.SOARM_HARNESS_OLLAMA || 'http://127.0.0.1:11434'
+const HARNESS_CAMERA_SH = path.join(__dirname, 'harness_camera.sh')
+const HARNESS_JOINT_NAMES = [...HK_ARM_JOINT_NAMES, 'gripper']
+const HARNESS_JOINT_IDS = [1, 2, 3, 4, 5, 6]
+const HARNESS_GRIPPER_CLOSED = HK_URDF_LIMITS.gripper[0]
+const HARNESS_GRIPPER_OPEN = HK_URDF_LIMITS.gripper[1]
+const HARNESS_SPEED = Math.max(1, Number(process.env.SOARM_HARNESS_SPEED || 800))
+const HARNESS_ACCEL = Math.max(1, Number(process.env.SOARM_HARNESS_ACCEL || 1000))
+function harnessYamlArray(text, key) {
+  const m = text.match(new RegExp(key + '\\s*:\\s*\\[([^\\]]*)\\]'))
+  if (!m) return null
+  const vals = m[1].split(',').map(x => Number(x.trim())).filter(Number.isFinite)
+  return vals.length ? vals : null
+}
+function loadHarnessCalibration() {
+  const fallback = {
+    countsPerRadian: [708.384986405, 677.522302373, 655.621301775, 693.581655670, 689.518107236, 772.971821427],
+    signs: [1, 1, 1, 1, 1, 1],
+    referenceCounts: [2048, 2048, 2048, 2048, 2048, 2048],
+    referenceAngles: [0, 0, 0, 0, 0, 0],
+    expectedCorrections: [-1563, -1285, 943, -1965, -434, -2027],
+    source: 'fallback',
+  }
+  try {
+    const text = fs.readFileSync(HARNESS_CAL_PATH, 'utf8')
+    const cpr = harnessYamlArray(text, 'counts_per_radian')
+    const signs = harnessYamlArray(text, 'signs')
+    const refCounts = harnessYamlArray(text, 'reference_counts')
+    const refAngles = harnessYamlArray(text, 'reference_angles')
+    const expected = harnessYamlArray(text, 'expected_position_corrections')
+    if (cpr && cpr.length === 6 && signs && signs.length === 6) {
+      return {
+        countsPerRadian: cpr, signs,
+        referenceCounts: refCounts && refCounts.length === 6 ? refCounts : fallback.referenceCounts,
+        referenceAngles: refAngles && refAngles.length === 6 ? refAngles : fallback.referenceAngles,
+        expectedCorrections: expected && expected.length === 6 ? expected : null,
+        source: HARNESS_CAL_PATH,
+      }
+    }
+  } catch {}
+  return fallback
+}
+const harnessCal = loadHarnessCalibration()
+
+function harnessPoseFromJoints(joints) {
+  const arm = HK_ARM_JOINT_NAMES.map(n => Number(joints[n]))
+  if (!arm.every(Number.isFinite)) return null
+  try {
+    const p = hkFk(arm)
+    return { x: p.position[0], y: p.position[1], z: p.position[2], roll: p.rpy[0], pitch: p.rpy[1], yaw: p.rpy[2] }
+  } catch { return null }
+}
+
+function harnessState() {
+  const r = roles.follower
+  const out = {
+    ok: true,
+    connected: Boolean(r.connected),
+    port: r.port || null,
+    error: r.error || null,
+    mock: MOCK,
+    motionAllowed: motionAllowed(),
+    torqueOn: false,
+    joints: null,
+    pose: null,
+    gripperPercent: null,
+    limits: Object.fromEntries(HK_JOINT_NAMES.map(n => [n, HK_URDF_LIMITS[n].slice()])),
+    gripper: { closed: HARNESS_GRIPPER_CLOSED, open: HARNESS_GRIPPER_OPEN },
+    calibration: { source: harnessCal.source },
+  }
+  if (!r.connected) return out
+  const byId = new Map((r.motors || []).filter(m => m && Number.isInteger(m.id)).map(m => [m.id, m]))
+  const joints = {}
+  let torqueOn = true
+  for (let i = 0; i < 6; i++) {
+    const m = byId.get(HARNESS_JOINT_IDS[i])
+    if (!m || !Number.isInteger(m.presentPosition)) {
+      out.error = out.error || `尚未读到 M${HARNESS_JOINT_IDS[i]} 位置，请稍候或重试连接`
+      return out
+    }
+    joints[HARNESS_JOINT_NAMES[i]] = harnessCal.referenceAngles[i] +
+      harnessCal.signs[i] * (m.presentPosition - harnessCal.referenceCounts[i]) / harnessCal.countsPerRadian[i]
+    if (!MOCK && m.torqueEnable !== 1) torqueOn = false
+  }
+  out.joints = joints
+  out.pose = harnessPoseFromJoints(joints)
+  out.torqueOn = MOCK ? true : torqueOn
+  out.gripperPercent = Math.max(0, Math.min(100,
+    (joints.gripper - HARNESS_GRIPPER_CLOSED) / (HARNESS_GRIPPER_OPEN - HARNESS_GRIPPER_CLOSED) * 100))
+  return out
+}
+
+// 发送 6 关节目标（弧度）到真机 follower（或 MOCK）。安全门控在函数内完成。
+async function harnessSendJoints(joints6) {
+  if (!Array.isArray(joints6) || joints6.length !== 6 || !joints6.every(v => Number.isFinite(Number(v)))) {
+    throw new Error('joints 必须是 6 个有限数值（弧度）')
+  }
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面「解锁运动」后再操作。')
+  const r = roles.follower
+  if (!r.connected || !r.driver) throw new Error('follower 未连接')
+  const target = joints6.map(Number)
+  return serializeBusOp(() => withBusQuiet(async () => {
+    const targetCounts = {}
+    const targetAngles = {}
+    if (MOCK) {
+      for (let i = 0; i < 6; i++) {
+        const name = HARNESS_JOINT_NAMES[i]
+        const [lo, hi] = HK_URDF_LIMITS[name]
+        const angle = Math.max(lo, Math.min(hi, target[i]))
+        const count = Math.round(harnessCal.referenceCounts[i] + harnessCal.signs[i] * (angle - harnessCal.referenceAngles[i]) * harnessCal.countsPerRadian[i])
+        targetCounts[HARNESS_JOINT_IDS[i]] = count
+        targetAngles[name] = angle
+      }
+      r.driver.setMockTargets(targetCounts)
+      log(`[harness] 模拟关节目标: ${HARNESS_JOINT_NAMES.map(n => `${n}=${targetAngles[n].toFixed(3)}`).join(' ')}`)
+      return { joints: HARNESS_JOINT_NAMES.map(n => targetAngles[n]), counts: HARNESS_JOINT_IDS.map(id => targetCounts[id]) }
+    }
+    const bus = r.driver.servo.bus
+    const settings = {}
+    for (const id of HARNESS_JOINT_IDS) {
+      settings[id] = await bus.read(id, ['minAngleLimit', 'maxAngleLimit', 'positionCorrection', 'torqueEnable',
+        'servoStatus', 'acceleration', 'goalVelocity', 'motionRateScale', 'maximumAcceleration', 'configurationFlags'], { timeoutMs: 300 })
+    }
+    for (let i = 0; i < 6; i++) {
+      const id = HARNESS_JOINT_IDS[i]
+      const st = settings[id]
+      if (st.torqueEnable !== 1) throw new Error(`M${id} 力矩未使能：请先点「使能保持」后再运动`)
+      if (st.servoStatus !== 0) throw new Error(`M${id} 舵机状态异常（servoStatus=${st.servoStatus}），拒绝运动`)
+      if (harnessCal.expectedCorrections && st.positionCorrection !== harnessCal.expectedCorrections[i]) {
+        throw new Error(`M${id} 的 positionCorrection=${st.positionCorrection} 与标定配置期望 ${harnessCal.expectedCorrections[i]} 不一致，拒绝运动（请重新确认 follower 标定）`)
+      }
+      const name = HARNESS_JOINT_NAMES[i]
+      const [lo, hi] = HK_URDF_LIMITS[name]
+      let angle = Math.max(lo, Math.min(hi, target[i]))
+      let count = Math.round(harnessCal.referenceCounts[i] + harnessCal.signs[i] * (angle - harnessCal.referenceAngles[i]) * harnessCal.countsPerRadian[i])
+      const eMin = Math.min(st.minAngleLimit, st.maxAngleLimit), eMax = Math.max(st.minAngleLimit, st.maxAngleLimit)
+      if (Number.isFinite(eMin) && Number.isFinite(eMax) && eMax > eMin) count = Math.max(eMin, Math.min(eMax, count))
+      angle = harnessCal.referenceAngles[i] + harnessCal.signs[i] * (count - harnessCal.referenceCounts[i]) / harnessCal.countsPerRadian[i]
+      targetCounts[id] = count
+      targetAngles[name] = angle
+    }
+    const writes = HARNESS_JOINT_IDS.map(id => ({ id, values: legacyMotionValues(settings[id], targetCounts[id], HARNESS_SPEED, HARNESS_ACCEL) }))
+    try {
+      await bus.syncWrite(writes, { timeoutMs: 300 })
+    } catch (e) {
+      for (const w of writes) await bus.write(w.id, w.values, { timeoutMs: 300 })
+    }
+    log(`[harness] 发送关节目标: ${HARNESS_JOINT_NAMES.map(n => `${n}=${targetAngles[n].toFixed(3)}`).join(' ')} counts=${HARNESS_JOINT_IDS.map(id => targetCounts[id]).join(',')}`)
+    return { joints: HARNESS_JOINT_NAMES.map(n => targetAngles[n]), counts: HARNESS_JOINT_IDS.map(id => targetCounts[id]) }
+  }))
+}
+
+async function harnessMove(body) {
+  const position = body && body.position
+  const rpy = body && body.rpy
+  const mode = body && body.mode === 'position' ? 'position' : 'pose'
+  if (!Array.isArray(position) || position.length !== 3 || !position.every(v => Number.isFinite(Number(v)))) {
+    throw new Error('position 必须是 3 个有限数值 [x,y,z]（米）')
+  }
+  if (!Array.isArray(rpy) || rpy.length !== 3 || !rpy.every(v => Number.isFinite(Number(v)))) {
+    throw new Error('rpy 必须是 3 个有限数值 [roll,pitch,yaw]（弧度）')
+  }
+  if (!motionAllowed()) throw new Error('安全锁：当前为只读模式。请点击页面「解锁运动」后再操作。')
+  const r = roles.follower
+  if (!r.connected) throw new Error('follower 未连接')
+  let seed = body && body.seed
+  if (!Array.isArray(seed) || seed.length !== 5 || !seed.every(v => Number.isFinite(Number(v)))) {
+    const st = harnessState()
+    if (!st.joints) throw new Error('无法获取当前关节角，请先连接并确认状态')
+    seed = HK_ARM_JOINT_NAMES.map(n => st.joints[n])
+  }
+  const sol = hkSolveIK({ position: position.map(Number), rpy: rpy.map(Number), seed: seed.map(Number), mode })
+  if (!sol || !sol.success || !Array.isArray(sol.joints)) {
+    return {
+      ok: false,
+      error: (sol && sol.message) || 'IK 求解失败',
+      positionError: sol && Number.isFinite(sol.positionError) ? sol.positionError : null,
+      orientationError: sol && Number.isFinite(sol.orientationError) ? sol.orientationError : null,
+    }
+  }
+  let gripperAngle
+  const pct = Number(body && body.gripperPercent)
+  if (Number.isFinite(pct)) {
+    gripperAngle = HARNESS_GRIPPER_CLOSED + Math.max(0, Math.min(100, pct)) / 100 * (HARNESS_GRIPPER_OPEN - HARNESS_GRIPPER_CLOSED)
+  } else {
+    const st = harnessState()
+    gripperAngle = st.joints && Number.isFinite(st.joints.gripper) ? st.joints.gripper : HARNESS_GRIPPER_CLOSED
+  }
+  const cmd = await harnessSendJoints([...sol.joints, gripperAngle])
+  const arm = cmd.joints.slice(0, 5)
+  const poseObj = harnessPoseFromJoints(Object.fromEntries(HARNESS_JOINT_NAMES.map((n, i) => [n, cmd.joints[i]])))
+  return {
+    ok: true,
+    joints: arm,
+    targetJoints: cmd.joints,
+    pose: poseObj,
+    positionError: Number.isFinite(sol.positionError) ? sol.positionError : null,
+    orientationError: Number.isFinite(sol.orientationError) ? sol.orientationError : null,
+    message: sol.message || 'IK 成功',
+  }
+}
+
+async function harnessCommand(body) {
+  const joints = body && body.joints
+  if (!Array.isArray(joints) || joints.length !== 6 || !joints.every(v => Number.isFinite(Number(v)))) {
+    throw new Error('joints 必须是 6 个有限数值（弧度）')
+  }
+  const cmd = await harnessSendJoints(joints.map(Number))
+  const poseObj = harnessPoseFromJoints(Object.fromEntries(HARNESS_JOINT_NAMES.map((n, i) => [n, cmd.joints[i]])))
+  return { ok: true, joints: cmd.joints, counts: cmd.counts, pose: poseObj, targetPose: poseObj }
+}
+
+function serveHarnessCamera(req, res, kind) {
+  if (!['wrist', 'd435_rgb', 'd435_depth'].includes(kind)) return sendJson(res, 404, { error: 'unknown camera kind' })
+  res.writeHead(200, {
+    'content-type': 'multipart/x-mixed-replace; boundary=frame',
+    'cache-control': 'no-store', connection: 'close',
+  })
+  const child = spawn('bash', [HARNESS_CAMERA_SH, '--stream', '--kind', kind], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env })
+  let buffer = Buffer.alloc(0)
+  let stderr = ''
+  child.stderr.on('data', d => { stderr = (stderr + d.toString()).slice(-1200) })
+  child.stdout.on('data', chunk => {
+    buffer = Buffer.concat([buffer, chunk])
+    while (buffer.length >= 4) {
+      const n = buffer.readUInt32LE(0)
+      if (n <= 0 || n > 5 * 1024 * 1024) { buffer = Buffer.alloc(0); break }
+      if (buffer.length < 4 + n) break
+      const jpeg = buffer.subarray(4, 4 + n)
+      buffer = buffer.subarray(4 + n)
+      try {
+        res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpeg.length}\r\n\r\n`)
+        res.write(jpeg)
+        res.write('\r\n')
+      } catch { try { child.kill('SIGKILL') } catch {} ; return }
+    }
+  })
+  let stopped = false
+  const stop = () => {
+    if (stopped) return
+    stopped = true
+    try { child.kill('SIGKILL') } catch {}
+    try { if (!res.writableEnded) res.end() } catch {}
+  }
+  req.on('close', stop)
+  req.on('error', stop)
+  child.on('error', e => { log(`[harness] 相机助手启动失败(${kind}): ${e.message}`); stop() })
+  child.on('exit', code => {
+    if (code && code !== 0 && code !== null && stderr.trim()) log(`[harness] 相机 ${kind} 退出: ${stderr.trim().split('\n').slice(-1)[0]}`)
+    stop()
+  })
+}
+
+function harnessSnapshot(kind) {
+  return new Promise((resolve, reject) => {
+    if (!['wrist', 'd435_rgb', 'd435_depth'].includes(kind)) return reject(new Error('不支持的画面类型'))
+    const child = spawn('bash', [HARNESS_CAMERA_SH, '--kind', kind, '--once'], { stdio: ['ignore', 'pipe', 'pipe'], env: process.env })
+    const chunks = []
+    let err = ''
+    const timer = setTimeout(() => { try { child.kill('SIGKILL') } catch {} ; reject(new Error('抓拍画面超时')) }, 25000)
+    child.stdout.on('data', d => chunks.push(d))
+    child.stderr.on('data', d => { err = (err + d.toString()).slice(-1200) })
+    child.on('error', e => { clearTimeout(timer); reject(e) })
+    child.on('exit', code => {
+      clearTimeout(timer)
+      if (code === 0 && chunks.length) return resolve(Buffer.concat(chunks))
+      const tail = err.trim().split('\n').slice(-2).join(' | ')
+      reject(new Error(tail || `抓拍失败（退出码 ${code}）`))
+    })
+  })
+}
+
+async function harnessChat(body) {
+  const raw = Array.isArray(body && body.messages) ? body.messages : []
+  const clean = raw
+    .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .slice(-20)
+    .map(m => ({ role: m.role, content: m.content }))
+  while (clean.length && clean[0].role !== 'user') clean.shift()
+  if (!clean.length) throw new Error('对话消息为空')
+  let attach = body && body.attach
+  if (attach && !['wrist', 'd435_rgb'].includes(attach)) attach = null
+  if (attach) {
+    const jpg = await harnessSnapshot(attach)
+    const last = clean[clean.length - 1]
+    if (last && last.role === 'user') last.images = [jpg.toString('base64')]
+  }
+  const system = {
+    role: 'system',
+    content: '你是 SO-101 机械臂的本地视觉助手。请用简洁中文回答；如果附带相机画面，请结合画面内容回答。',
+  }
+  const payload = {
+    model: HARNESS_MODEL,
+    messages: [system, ...clean],
+    stream: false,
+    think: false,
+    options: { num_ctx: 8192, temperature: 0.3 },
+  }
+  const t0 = Date.now()
+  let resp
+  try {
+    resp = await fetch(`${HARNESS_OLLAMA}/api/chat`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload), signal: AbortSignal.timeout(170000),
+    })
+  } catch (e) {
+    if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) throw new Error('本地模型响应超时（170 秒）')
+    throw new Error(`无法连接本地 Ollama（${HARNESS_OLLAMA}）：${e && e.message ? e.message : e}`)
+  }
+  if (!resp.ok) {
+    let detail = ''
+    try { detail = (await resp.text()).slice(0, 300) } catch {}
+    throw new Error(`Ollama HTTP ${resp.status}${detail ? ': ' + detail : ''}`)
+  }
+  const data = await resp.json().catch(() => null)
+  const content = String((data && data.message && data.message.content) || '').trim()
+  if (!content) throw new Error('本地模型返回空回复（检查模型是否已加载）')
+  return { ok: true, content, model: HARNESS_MODEL, totalMs: Date.now() - t0 }
+}
+
 /* ---------------- HTTP ---------------- */
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' }
 
@@ -1684,6 +2011,11 @@ const server = http.createServer(async (req, res) => {
       broadcast('state', snapshot())
       return sendJson(res, 200, report)
     }
+    if (p === '/api/harness/state') return sendJson(res, 200, harnessState())
+    if (p === '/api/harness/move' && req.method === 'POST') return sendJson(res, 200, await harnessMove(await readBody(req)))
+    if (p === '/api/harness/command' && req.method === 'POST') return sendJson(res, 200, await harnessCommand(await readBody(req)))
+    if (p === '/api/harness/chat' && req.method === 'POST') return sendJson(res, 200, await harnessChat(await readBody(req)))
+    if (p.startsWith('/api/harness/camera/')) return serveHarnessCamera(req, res, decodeURIComponent(p.slice('/api/harness/camera/'.length)))
     if (p.startsWith('/api/')) return sendJson(res, 404, { error: 'not found' })
 
     // 静态文件

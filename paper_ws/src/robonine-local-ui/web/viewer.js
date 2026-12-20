@@ -71,8 +71,12 @@ export class ArmViewer {
       for (const name of JOINT_NAMES) {
         const target = this.targetAngles[name]
         if (target == null) continue
-        const current = this.robot.joints[name]?.jointValue ?? target
-        const next = current + (target - current) * 0.22
+        // 注意：本仓库 urdf-loader 的 jointValue 是数组（如 [0.35]），不是标量；
+        // 直接与 target 做算术会变成字符串拼接，导致关节只停留在首帧姿态。
+        const jv = this.robot.joints[name]?.jointValue
+        const current = Array.isArray(jv) ? Number(jv[0]) : Number(jv)
+        const base = Number.isFinite(current) ? current : target
+        const next = base + (target - base) * 0.22
         this.robot.setJointValue(name, Math.abs(target - next) < 1e-4 ? target : next)
       }
     }
