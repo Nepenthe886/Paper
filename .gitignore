@@ -67,3 +67,14 @@ devel/
 
 # 本地控制台/工具链运行日志
 **/logs/
+
+# ===== multimodal_models：本地运行环境 / 模型权重（大文件，禁止上传 GitHub）=====
+paper_ws/src/multimodal_models/models/
+paper_ws/src/multimodal_models/.downloads/
+paper_ws/src/multimodal_models/ollama/
+paper_ws/src/multimodal_models/.staging/
+
+# 下载压缩包（兜底，防止以后又拉进来）
+*.zst
+*.tar.zst
+*.parts/
